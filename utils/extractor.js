@@ -28,7 +28,7 @@ async function extraerInfoChat(ctx, chatId, solicitanteId = null) {
       pendiente: true,
       enlace: enlace,
       username: chat.username || null,
-      isPrivate: false
+      isPrivate: !chat.username
     };
   } catch (e) {
     console.log('Error extractor chat', e.message);
