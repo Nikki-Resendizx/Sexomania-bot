@@ -144,6 +144,7 @@ function setupUserHandler(bot) {
       seccion: categoria,
       actualizado: new Date(),
       aprobado: false,
+      activo: false,
       pendiente: true,
       estado: ESTADOS_CHAT.PENDIENTE
     }, { merge: true });
@@ -190,6 +191,7 @@ function setupUserHandler(bot) {
         solicitante: ctx.from.id,
         fechaRegistro: existing.exists ? (existing.data()?.fechaRegistro || new Date()) : new Date(),
         aprobado: false,
+        activo: false,
         pendiente: true,
         estado: ESTADOS_CHAT.PENDIENTE,
         baneadoAdmin: false,
