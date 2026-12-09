@@ -14,7 +14,21 @@ let CACHE_CANALES = {
   registro_privado: null
 };
 
-const isAdmin = userId => ADMIN_IDS.includes(Number(userId));
+const DYNAMIC_ADMIN_IDS = new Set();
+
+async function loadAdmins() {
+  if (!db) return [...DYNAMIC_ADMIN_IDS];
+  try {
+    const snap = await db.collection('config').doc('admins').get();
+    const ids = snap.exists && Array.isArray(snap.data()?.ids) ? snap.data().ids : [];
+    ids.map(Number).filter(Number.isSafeInteger).forEach(id => DYNAMIC_ADMIN_IDS.add(id));
+  } catch (error) {
+    console.error('❌ Error cargando administradores persistentes:', error.message);
+  }
+  return [...DYNAMIC_ADMIN_IDS];
+}
+
+const isAdmin = userId => ADMIN_IDS.includes(Number(userId)) || DYNAMIC_ADMIN_IDS.has(Number(userId));
 
 async function getCanales() {
   if (!db) return { ...CACHE_CANALES };
@@ -48,7 +62,7 @@ async function getCanal(tipo) {
 }
 
 module.exports = {
-  ADMIN_IDS, isAdmin, TIPOS_CANALES, getCanales, setCanal, getCanal, CACHE_CANALES,
+  ADMIN_IDS, DYNAMIC_ADMIN_IDS, loadAdmins, isAdmin, TIPOS_CANALES, getCanales, setCanal, getCanal, CACHE_CANALES,
   ESTADOS_CHAT: {
     PENDIENTE: 'pendiente', APROBADO: 'aprobado', BANEADO: 'baneado',
     EXPULSADO_BOT: 'expulsado_bot', EXPULSADO_SOLICITANTE: 'expulsado_solicitante',
