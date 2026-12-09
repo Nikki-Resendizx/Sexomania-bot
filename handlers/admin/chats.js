@@ -88,7 +88,7 @@ function setupChatsHandler(bot) {
     if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
     let chatId = ctx.match[1];
     if (!db) return ctx.answerCbQuery('Firebase no disponible', { show_alert: true });
-    await db.collection('chats').doc(chatId).update({ autoBaneado: true, baneadoAdmin: true, estado: ESTADOS_CHAT.BANEADO, actualizado: new Date() });
+    await db.collection('chats').doc(chatId).update({ autoBaneado: true, baneadoAdmin: true, activo: false, estado: ESTADOS_CHAT.BANEADO, actualizado: new Date() });
     await ctx.answerCbQuery('🚫 AutoBan activado');
     await ctx.reply(`🚫 Chat \`${chatId}\` baneado por AutoBan`, { parse_mode: 'Markdown' });
   });
@@ -99,6 +99,7 @@ function setupChatsHandler(bot) {
     let info = await extraerInfoChat(ctx, chatId);
     let update = {
       aprobado: true,
+      activo: true,
       pendiente: false,
       estado: ESTADOS_CHAT.APROBADO,
       baneadoAdmin: false,
