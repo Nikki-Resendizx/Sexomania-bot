@@ -3,6 +3,7 @@ const { db } = require('../../config/firebase');
 const { getWebAppChats, getWebAppChat, getWebAppSections } = require('../../config/webappData');
 const { sendToStore } = require('../../config/telegramStore');
 const { isAdmin, ESTADOS_CHAT } = require('../../config/constantes');
+const { getCategorias } = require('../../config/categorias');
 const { getMenuInline } = require('../../utils/keyboards');
 const { prepararFotoTelegram, crearCaptionWebApp } = require('../../utils/webappExtractor');
 
@@ -140,6 +141,7 @@ function setupUserHandler(bot) {
 
     await ref.set({
       categoria,
+      seccion: categoria,
       actualizado: new Date(),
       aprobado: false,
       pendiente: true,
@@ -182,6 +184,8 @@ function setupUserHandler(bot) {
         nombre: title,
         username,
         enlace,
+        link: enlace,
+        seccion: '',
         tipo: chat.type === 'channel' ? 'canal' : 'grupo',
         solicitante: ctx.from.id,
         fechaRegistro: existing.exists ? (existing.data()?.fechaRegistro || new Date()) : new Date(),
