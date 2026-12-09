@@ -253,7 +253,7 @@ bot.action('start_menu', async ctx => {
 });
 
 bot.command('cancel', async ctx => {
-  if (ctx.session) ['esperandoCanal','cambiandoEnlace','cambiandoNombre','adminCategoryAction','publicacion','publicacionEdit','userAddChat','adminWelcomeText','adminWelcomePhoto','superAdminAction','superSearch','superDM','superBroadcast','superWords'].forEach(k => delete ctx.session[k]);
+  if (ctx.session) ['esperandoCanal','cambiandoEnlace','cambiandoNombre','adminCategoryAction','publicacion','publicacionEdit','userAddChat','adminWelcomeText','adminWelcomePhoto','superAdminAction','superSearch','superDM','superBroadcast','superWords','listCreate'].forEach(k => delete ctx.session[k]);
   await ctx.reply('✅ Operación cancelada.');
 });
 
