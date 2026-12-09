@@ -184,7 +184,7 @@ function setupUserHandler(bot) {
         nombre: title,
         username,
         enlace,
-        link: enlace,
+        link: enlace === 'Sin enlace' ? '' : enlace,
         seccion: '',
         tipo: chat.type === 'channel' ? 'canal' : 'grupo',
         solicitante: ctx.from.id,
