@@ -109,54 +109,54 @@ function setupAdminNavigation(bot) {
     });
   };
 
-  menu('admin_cats_menu', '📁 CATEGORÍAS\\n\\nGestiona las categorías y su orden.', [
+  menu('admin_cats_menu', '📁 CATEGORÍAS\n\nGestiona las categorías y su orden.', [
     [Markup.button.callback('📋 VER / EDITAR', 'admin_cats')],
     [Markup.button.callback('➕ AGREGAR', 'cat_add')]
   ]);
 
-  menu('adm_chats_menu', '💬 CHATS\\n\\nGestiona grupos y canales.', [
+  menu('adm_chats_menu', '💬 CHATS\n\nGestiona grupos y canales.', [
     [Markup.button.callback('📺 CANALES / LOG / ORIGEN', 'adm_logorigen')],
     [Markup.button.callback('📋 LISTA G/C', 'super_chats')],
     [Markup.button.callback('⏳ PENDIENTES', 'super_pending')],
     [Markup.button.callback('💀 CAÍDOS / DESACTIVADOS', 'super_banned_chats'), Markup.button.callback('🚫 BANEADOS', 'super_only_banned_chats')]
   ]);
 
-  menu('adm_users_menu', '👥 USUARIOS\\n\\nUsuarios, búsqueda y comunicación.', [
+  menu('adm_users_menu', '👥 USUARIOS\n\nUsuarios, búsqueda y comunicación.', [
     [Markup.button.callback('📋 LISTA DE USUARIOS', 'super_users')],
     [Markup.button.callback('🔍 BUSCAR', 'super_user_search')],
     [Markup.button.callback('🚫 BANEADOS', 'super_banned')],
     [Markup.button.callback('📢 BROADCAST', 'super_broadcast')]
   ]);
 
-  menu('adm_publicaciones_menu', '📢 PUBLICACIONES\\n\\nContenido publicado y gestión.', [
+  menu('adm_publicaciones_menu', '📢 PUBLICACIONES\n\nContenido publicado y gestión.', [
     [Markup.button.callback('📢 GESTIONAR PUBLICACIONES', 'admin_publicaciones')]
   ]);
 
-  menu('adm_lists_menu', '📝 LISTAS\\n\\nAdministra las listas guardadas en Firebase.', [
+  menu('adm_lists_menu', '📝 LISTAS\n\nAdministra las listas guardadas en Firebase.', [
     [Markup.button.callback('📝 CREAR / EDITAR / ELIMINAR', 'admin_lists_manage')]
   ]);
 
-  menu('adm_button_menu', '🔘 BOTONERA\\n\\nLa botonera de SEXOMANIA se administra actualmente desde su bot independiente.', [
+  menu('adm_button_menu', '🔘 BOTONERA\n\nLa botonera de SEXOMANIA se administra actualmente desde su bot independiente.', [
     [Markup.button.url('💟 ABRIR BOTONERA', 'https://t.me/sexomanialinksbot')]
   ]);
 
-  menu('adm_bot_menu', '🤖 BOT\\n\\nConfiguración general del bot.', [
+  menu('adm_bot_menu', '🤖 BOT\n\nConfiguración general del bot.', [
     [Markup.button.callback('👋 BIENVENIDA', 'adm_welcome')],
     [Markup.button.callback('⚙️ CONFIGURACIÓN', 'adm_config')],
     [Markup.button.callback('🩺 DIAGNÓSTICO', 'adm_diagnostic')]
   ]);
 
-  menu('adm_admins_menu', '👑 ADMINISTRADORES\\n\\nGestiona los IDs autorizados para administrar el bot.', [
+  menu('adm_admins_menu', '👑 ADMINISTRADORES\n\nGestiona los IDs autorizados para administrar el bot.', [
     [Markup.button.callback('👮 GESTIÓN DE ADMINS', 'super_admins')]
   ]);
 
-  menu('adm_storage_menu', '🗄️ ALMACENAMIENTO\\n\\nCaché, respaldo y estado de datos.', [
+  menu('adm_storage_menu', '🗄️ ALMACENAMIENTO\n\nCaché, respaldo y estado de datos.', [
     [Markup.button.callback('🧹 LIMPIAR CACHÉ', 'adm_cache_clear')],
     [Markup.button.callback('📦 BACKUP', 'super_backup')],
     [Markup.button.callback('🩺 ESTADO / DIAGNÓSTICO', 'adm_diagnostic')]
   ]);
 
-  menu('adm_tools_menu', '🧰 HERRAMIENTAS\\n\\nOperaciones de mantenimiento y verificación disponibles.', [
+  menu('adm_tools_menu', '🧰 HERRAMIENTAS\n\nOperaciones de mantenimiento y verificación disponibles.', [
     [Markup.button.callback('🔍 BUSCAR USUARIOS', 'super_user_search')],
     [Markup.button.callback('🔍 VERIFICAR ENLACES', 'super_verify_links')],
     [Markup.button.callback('🛡️ SEGURIDAD', 'super_security')],
@@ -270,7 +270,7 @@ function register(bot) {
       const value = ctx.message.text.trim();
       if (!value || value.startsWith('/')) return next();
       await db.collection('config').doc('bot').set({ welcomeText: value }, { merge: true });
-      try { await sendToStore(ctx.telegram, 'bienvenida', '📝 <b>TEXTO DE BIENVENIDA ACTUALIZADO</b>\\n\\n' + value, { parse_mode: 'HTML' }); } catch (e) { console.error('❌ Store bienvenida texto:', e.message); }
+      try { await sendToStore(ctx.telegram, 'bienvenida', '📝 <b>TEXTO DE BIENVENIDA ACTUALIZADO</b>\n\n' + value, { parse_mode: 'HTML' }); } catch (e) { console.error('❌ Store bienvenida texto:', e.message); }
       ctx.session.adminWelcomeText = null;
       return ctx.reply('✅ Texto de bienvenida actualizado.');
     }
