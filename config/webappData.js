@@ -8,7 +8,10 @@ async function getWebAppChats({ onlyActive = false, section = null, requesterId 
   if (requesterId !== null && requesterId !== undefined) query = query.where('solicitante', '==', Number(requesterId));
 
   const snap = await query.limit(Number(limit) || 50).get();
-  let items = snap.docs.map(doc => ({ id: doc.id, ...(doc.data() || {}) }));
+  let items = snap.docs.map(doc => {
+    const data = doc.data() || {};
+    return { id: doc.id, ...data, seccion: data.seccion || data.categoria || '', link: data.link || data.enlace || '' };
+  });
 
   if (onlyActive) items = items.filter(item => item.activo !== false);
 
@@ -19,12 +22,13 @@ async function getWebAppChat(id) {
   if (!db) throw new Error('Fuente de datos de la WebApp no disponible.');
   const snap = await db.collection('chats').doc(String(id)).get();
   if (!snap.exists) return null;
-  return { id: snap.id, ...(snap.data() || {}) };
+  const data = snap.data() || {};
+  return { id: snap.id, ...data, seccion: data.seccion || data.categoria || '', link: data.link || data.enlace || '' };
 }
 
 async function getWebAppSections() {
   const chats = await getWebAppChats({ onlyActive: true, limit: 500 });
-  return [...new Set(chats.map(c => String(c.seccion || '').trim()).filter(Boolean))];
+  return [...new Set(chats.map(c => String(c.seccion || c.categoria || '').trim()).filter(Boolean))];
 }
 
 module.exports = { getWebAppChats, getWebAppChat, getWebAppSections };
