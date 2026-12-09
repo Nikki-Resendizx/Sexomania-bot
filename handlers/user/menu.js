@@ -201,10 +201,10 @@ function setupUserHandler(bot) {
         await sendToStore(
           ctx.telegram,
           'categorias',
-          '📥 <b>NUEVA SOLICITUD DE GRUPO/CANAL</b>\\n\\n' +
-          '🆔 ID: <code>' + chatId + '</code>\\n' +
-          '📺 Nombre: ' + escapeHtmlStore(title) + '\\n' +
-          '👤 Usuario: <code>' + ctx.from.id + '</code>\\n' +
+          '📥 <b>NUEVA SOLICITUD DE GRUPO/CANAL</b>\n\n' +
+          '🆔 ID: <code>' + chatId + '</code>\n' +
+          '📺 Nombre: ' + escapeHtmlStore(title) + '\n' +
+          '👤 Usuario: <code>' + ctx.from.id + '</code>\n' +
           '📌 Estado: <b>PENDIENTE</b>',
           { parse_mode: 'HTML' }
         );
