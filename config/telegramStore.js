@@ -79,6 +79,7 @@ async function ensureStoreTopics(bot) {
 
     mapping[topic.key] = created.message_thread_id;
     changed = true;
+    await saveMapping(mapping);
 
     console.log(`🧵 Topic creado: ${topic.name} (${created.message_thread_id})`);
   }
