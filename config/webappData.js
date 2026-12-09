@@ -6,8 +6,21 @@ async function getWebAppChats({ onlyActive = false, section = null, requesterId 
 
   if (requesterId !== null && requesterId !== undefined) query = query.where('solicitante', '==', Number(requesterId));
 
-  const snap = await query.limit(Number(limit) || 50).get();
-  let items = snap.docs.map(doc => {
+  const maxItems = Number(limit) || 50;
+  let docs;
+  if (section && section !== '__FAVORITOS__') {
+    const [current, legacy] = await Promise.all([
+      query.where('seccion', '==', section).limit(maxItems).get(),
+      query.where('categoria', '==', section).limit(maxItems).get()
+    ]);
+    const unique = new Map();
+    [...current.docs, ...legacy.docs].forEach(doc => unique.set(doc.id, doc));
+    docs = [...unique.values()].slice(0, maxItems);
+  } else {
+    const snap = await query.limit(maxItems).get();
+    docs = snap.docs;
+  }
+  let items = docs.map(doc => {
     const data = doc.data() || {};
     return { id: doc.id, ...data, seccion: data.seccion || data.categoria || '', link: data.link || data.enlace || '' };
   });
