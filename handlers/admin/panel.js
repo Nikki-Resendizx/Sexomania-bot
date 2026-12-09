@@ -118,7 +118,7 @@ function setupAdminNavigation(bot) {
     [Markup.button.callback('📺 CANALES / LOG / ORIGEN', 'adm_logorigen')],
     [Markup.button.callback('📋 LISTA G/C', 'super_chats')],
     [Markup.button.callback('⏳ PENDIENTES', 'super_pending')],
-    [Markup.button.callback('🚫 CAÍDOS / DESACTIVADOS', 'super_banned_chats')]
+    [Markup.button.callback('💀 CAÍDOS / DESACTIVADOS', 'super_banned_chats'), Markup.button.callback('🚫 BANEADOS', 'super_only_banned_chats')]
   ]);
 
   menu('adm_users_menu', '👥 USUARIOS\\n\\nUsuarios, búsqueda y comunicación.', [
