@@ -22,7 +22,13 @@ async function getWebAppChats({ onlyActive = false, section = null, requesterId 
   }
   let items = docs.map(doc => {
     const data = doc.data() || {};
-    return { id: doc.id, ...data, seccion: data.seccion || data.categoria || '', link: /^https?:\/\//i.test(String(data.link || data.enlace || '')) ? (data.link || data.enlace) : '' };
+    return {
+      id: doc.id,
+      ...data,
+      seccion: data.seccion || data.categoria || '',
+      link: /^https?:\/\//i.test(String(data.link || data.enlace || '')) ? (data.link || data.enlace) : '',
+      activo: data.activo !== false && data.aprobado !== false && data.pendiente !== true && !['pendiente', 'baneado', 'caido'].includes(data.estado)
+    };
   });
 
   if (onlyActive) items = items.filter(item => item.activo !== false);
