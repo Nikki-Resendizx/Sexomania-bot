@@ -4,7 +4,6 @@ async function getWebAppChats({ onlyActive = false, section = null, requesterId 
   if (!db) throw new Error('Fuente de datos de la WebApp no disponible.');
   let query = db.collection('chats');
 
-  if (section && section !== '__FAVORITOS__') query = query.where('seccion', '==', section);
   if (requesterId !== null && requesterId !== undefined) query = query.where('solicitante', '==', Number(requesterId));
 
   const snap = await query.limit(Number(limit) || 50).get();
@@ -14,6 +13,7 @@ async function getWebAppChats({ onlyActive = false, section = null, requesterId 
   });
 
   if (onlyActive) items = items.filter(item => item.activo !== false);
+  if (section && section !== '__FAVORITOS__') items = items.filter(item => String(item.seccion || '').trim() === String(section).trim());
 
   return items;
 }
