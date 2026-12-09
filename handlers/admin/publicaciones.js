@@ -119,7 +119,7 @@ function setupPublicacionesHandler(bot) {
       }
       const payload = {
         contenido,
-        titulo: contenido.split('\\n')[0].slice(0, 100) || 'Publicación',
+        titulo: contenido.split('\n')[0].slice(0, 100) || 'Publicación',
         tipo: msg.photo ? 'photo' : msg.video ? 'video' : msg.document ? 'document' : 'text',
         fileId: msg.photo && msg.photo.length ? msg.photo[msg.photo.length - 1].file_id : (msg.video ? msg.video.file_id : (msg.document ? msg.document.file_id : null)),
         actualizadoAt: new Date()
