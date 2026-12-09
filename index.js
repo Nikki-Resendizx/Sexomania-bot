@@ -261,14 +261,14 @@ bot.command('setnotificaciones', async ctx => {
   if (!isAdmin(ctx.from && ctx.from.id)) return ctx.reply('⛔ Solo administradores.');
   try {
     const result = await configureNotificationTopic(ctx);
-    await ctx.reply('✅ GRUPO DE NOTIFICACIONES CONFIGURADO\\n\\n' +
-      '📣 Grupo: ' + result.groupTitle + '\\n' +
-      '🧵 Tema ID: ' + result.threadId + '\\n\\n' +
+    await ctx.reply('✅ GRUPO DE NOTIFICACIONES CONFIGURADO\n\n' +
+      '📣 Grupo: ' + result.groupTitle + '\n' +
+      '🧵 Tema ID: ' + result.threadId + '\n\n' +
       'A partir de ahora las alertas del bot se enviarán a este tema.');
-    await sendNotification(ctx.telegram, '🟢 <b>NOTIFICACIONES ACTIVADAS</b>\\n\\nEste tema quedó configurado para recibir alertas de SEXOMANIA.', { parse_mode: 'HTML' });
+    await sendNotification(ctx.telegram, '🟢 <b>NOTIFICACIONES ACTIVADAS</b>\n\nEste tema quedó configurado para recibir alertas de SEXOMANIA.', { parse_mode: 'HTML' });
   } catch (error) {
     console.error('❌ /setnotificaciones:', error.message);
-    await ctx.reply('❌ No se pudo configurar el grupo de notificaciones.\\n\\n' + error.message);
+    await ctx.reply('❌ No se pudo configurar el grupo de notificaciones.\n\n' + error.message);
   }
 });
 
