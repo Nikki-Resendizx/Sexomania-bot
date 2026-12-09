@@ -15,15 +15,42 @@ function escapeHtmlStore(value) {
   return String(value || '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
 }
 
+async function editUserMenuMessage(ctx, text, keyboard, options = {}) {
+  const message = ctx.callbackQuery?.message;
+  if (!message) return ctx.reply(text, { ...options, ...keyboard });
+
+  // El menú de bienvenida puede ser una foto. Telegram no permite editar
+  // el texto de un mensaje multimedia con editMessageText.
+  if (message.photo || message.video || message.animation) {
+    if (text.length <= 900) {
+      try {
+        return await ctx.editMessageCaption(text, { ...options, ...keyboard });
+      } catch (error) {
+        console.warn('⚠️ No se pudo editar el caption del menú:', error.message);
+      }
+    }
+    try { await ctx.deleteMessage(); } catch {}
+    return ctx.reply(text, { ...options, ...keyboard });
+  }
+
+  try {
+    return await ctx.editMessageText(text, { ...options, ...keyboard });
+  } catch (error) {
+    console.warn('⚠️ No se pudo editar el mensaje del menú:', error.message);
+    return ctx.reply(text, { ...options, ...keyboard });
+  }
+}
+
 async function renderUserCategories(ctx, edit = false) {
-  const categorias = await getWebAppSections();
+  const categorias = await getCategorias();
   const rows = categorias.map((cat, i) => [
     Markup.button.callback((i + 1) + '. ' + String(cat), 'user_cat_' + i)
   ]);
   rows.push([Markup.button.callback('⬅️ INICIO', 'user_home', { style: 'danger' })]);
   const text = '📁 CATEGORÍAS\n\nSelecciona una categoría:';
-  if (edit) await ctx.editMessageText(text, Markup.inlineKeyboard(rows));
-  else await ctx.reply(text, Markup.inlineKeyboard(rows));
+  const keyboard = Markup.inlineKeyboard(rows);
+  if (edit) await editUserMenuMessage(ctx, text, keyboard);
+  else await ctx.reply(text, keyboard);
 }
 
 function setupUserHandler(bot) {
@@ -35,7 +62,7 @@ function setupUserHandler(bot) {
 
   bot.action(/^user_cat_(\d+)$/, async ctx => {
     if (!guardUser(ctx)) return ctx.answerCbQuery('Sesión no disponible', { show_alert: true });
-    const categorias = await getWebAppSections();
+    const categorias = await getCategorias();
     const categoria = categorias[Number(ctx.match[1])];
     if (!categoria) return ctx.answerCbQuery('Categoría no encontrada', { show_alert: true });
 
@@ -55,7 +82,7 @@ function setupUserHandler(bot) {
     }
     rows.push([Markup.button.callback('⬅️ CATEGORÍAS', 'ver_categorias_user', { style: 'danger' })]);
     rows.push([Markup.button.callback('🏠 INICIO', 'user_home', { style: 'danger' })]);
-    await ctx.editMessageText(lines.join('\n'), Markup.inlineKeyboard(rows));
+    await editUserMenuMessage(ctx, lines.join('\n'), Markup.inlineKeyboard(rows));
     await ctx.answerCbQuery();
   });
 
@@ -92,7 +119,14 @@ function setupUserHandler(bot) {
 
   bot.action('mis_chats', async ctx => {
     if (!guardUser(ctx)) return ctx.answerCbQuery('Sesión no disponible', { show_alert: true });
-    const chats = await getWebAppChats({ requesterId: ctx.from.id, limit: 50 });
+    let chats;
+    try {
+      chats = await getWebAppChats({ requesterId: ctx.from.id, limit: 50 });
+    } catch (error) {
+      console.error('❌ Error cargando Mis chats:', error.message);
+      await ctx.answerCbQuery('No pude consultar tus chats. Intenta de nuevo.', { show_alert: true });
+      return;
+    }
 
     const lines = ['MIS GRUPOS Y CANALES', ''];
     if (!chats.length) {
@@ -103,7 +137,7 @@ function setupUserHandler(bot) {
       });
     }
 
-    await ctx.editMessageText(lines.join('\n'), Markup.inlineKeyboard([
+    await editUserMenuMessage(ctx, lines.join('\n'), Markup.inlineKeyboard([
       [Markup.button.callback('+ AGREGAR', 'agregar_chat', { style: 'primary' })],
       [Markup.button.callback('🏠 INICIO', 'user_home')]
     ]));
@@ -120,7 +154,7 @@ function setupUserHandler(bot) {
 
   bot.action('user_home', async ctx => {
     if (!guardUser(ctx)) return ctx.answerCbQuery('Sesión no disponible', { show_alert: true });
-    await ctx.editMessageText('🔥 <b>SEXOMANIA</b> 🔥\n\nSelecciona una opción:', { parse_mode: 'HTML', ...getMenuInline() });
+    await editUserMenuMessage(ctx, '🔥 <b>SEXOMANIA</b> 🔥\n\nSelecciona una opción:', getMenuInline(), { parse_mode: 'HTML' });
     await ctx.answerCbQuery();
   });
 
