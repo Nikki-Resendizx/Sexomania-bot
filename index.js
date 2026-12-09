@@ -64,7 +64,7 @@ webServer.listen(WEB_PORT, '0.0.0.0', () => {
 });
 
 const { Telegraf, session, Markup } = require('telegraf');
-const { isAdmin } = require('./config/constantes');
+const { isAdmin, loadAdmins } = require('./config/constantes');
 const { ensureStoreTopics, sendToStore } = require('./config/telegramStore');
 const { sendNotification, configureNotificationTopic } = require('./config/notificaciones');
 
@@ -78,7 +78,7 @@ const userLastMessage = new Map();
 const FLOOD_INTERVAL_MS = Number(process.env.FLOOD_INTERVAL_MS || 1500);
 
 bot.use(async (ctx, next) => {
-  if (!ctx.from || isAdmin(ctx.from.id)) return next();
+  if (!ctx.message || !ctx.from || isAdmin(ctx.from.id)) return next();
   const now = Date.now();
   const last = userLastMessage.get(ctx.from.id) || 0;
   if (now - last < FLOOD_INTERVAL_MS) return;
@@ -105,6 +105,28 @@ async function registrarUsuario(ctx) {
   const nombre = [user.first_name, user.last_name].filter(Boolean).join(' ') || 'Sin nombre';
   const username = user.username ? '@' + user.username : 'Sin username';
 
+  try {
+    const { db } = require('./config/firebase');
+    if (db) {
+      const ref = db.collection('usuarios').doc(String(user.id));
+      const existing = await ref.get();
+      await ref.set({
+        id: user.id,
+        first_name: user.first_name || '',
+        last_name: user.last_name || '',
+        username: user.username || null,
+        language_code: user.language_code || null,
+        esAdmin: isAdmin(user.id),
+        estado: existing.exists ? (existing.data()?.estado || 'activo') : 'activo',
+        baneado: existing.exists ? Boolean(existing.data()?.baneado) : false,
+        fechaIngreso: existing.exists ? (existing.data()?.fechaIngreso || new Date()) : new Date(),
+        ultimaActividad: new Date()
+      }, { merge: true });
+    }
+  } catch (dbError) {
+    console.error('❌ Error guardando usuario en Firestore:', dbError.message);
+  }
+
   const mensaje = [
     '👤 <b>REGISTRO DE USUARIO</b>',
     '',
@@ -115,7 +137,7 @@ async function registrarUsuario(ctx) {
     '👑 Admin: ' + (isAdmin(user.id) ? 'Sí' : 'No'),
     '',
     '📅 Registro: ' + new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' })
-  ].join('\\n');
+  ].join('\n');
 
   try {
     await sendToStore(ctx.telegram, 'usuarios', mensaje, { parse_mode: 'HTML' });
@@ -231,7 +253,7 @@ bot.action('start_menu', async ctx => {
 });
 
 bot.command('cancel', async ctx => {
-  if (ctx.session) ['esperandoCanal','cambiandoEnlace','cambiandoNombre','adminCategoryAction','publicacion','userAddChat','adminWelcomeText','adminWelcomePhoto'].forEach(k => delete ctx.session[k]);
+  if (ctx.session) ['esperandoCanal','cambiandoEnlace','cambiandoNombre','adminCategoryAction','publicacion','publicacionEdit','userAddChat','adminWelcomeText','adminWelcomePhoto','superAdminAction','superSearch','superDM','superBroadcast','superWords'].forEach(k => delete ctx.session[k]);
   await ctx.reply('✅ Operación cancelada.');
 });
 
@@ -295,13 +317,21 @@ bot.catch((error, ctx) => {
 
 console.log('✅ Handlers cargados. Seguridad y panel activos.');
 
-ensureStoreTopics(bot)
-  .then(() => bot.launch())
-  .then(() => console.log('🔥 SEXOMANIA V11 encendido.'))
-  .catch(error => {
+(async () => {
+  try {
+    await loadAdmins();
+    await ensureStoreTopics(bot);
+  } catch (error) {
+    console.error('⚠️ Inicialización parcial (el bot continuará sin completar Telegram Store):', error.message);
+  }
+  try {
+    await bot.launch();
+    console.log('🔥 SEXOMANIA V11 encendido.');
+  } catch (error) {
     console.error('❌ No se pudo iniciar el bot:', error);
     process.exitCode = 1;
-  });
+  }
+})();
 
 process.once('SIGINT', () => bot.stop('SIGINT'));
 process.once('SIGTERM', () => bot.stop('SIGTERM'));
