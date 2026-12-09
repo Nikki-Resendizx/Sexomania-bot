@@ -45,6 +45,7 @@ async function saveMapping(topics) {
 }
 
 async function ensureStoreTopics(bot) {
+  if (!db) throw new Error('Firestore no está disponible; se omite la creación de Topics para evitar duplicados no persistidos.');
   if (!Number.isSafeInteger(STORE_GROUP_ID)) {
     throw new Error('STORE_GROUP_ID inválido.');
   }
