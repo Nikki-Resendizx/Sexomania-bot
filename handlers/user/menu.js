@@ -1,6 +1,6 @@
 const { Markup } = require('telegraf');
 const { db } = require('../../config/firebase');
-const { getWebAppChats, getWebAppChat, getWebAppSections } = require('../../config/webappData');
+const { getWebAppChats, getWebAppChat } = require('../../config/webappData');
 const { sendToStore } = require('../../config/telegramStore');
 const { isAdmin, ESTADOS_CHAT } = require('../../config/constantes');
 const { getCategorias } = require('../../config/categorias');
@@ -66,7 +66,14 @@ function setupUserHandler(bot) {
     const categoria = categorias[Number(ctx.match[1])];
     if (!categoria) return ctx.answerCbQuery('Categoría no encontrada', { show_alert: true });
 
-    const chats = await getWebAppChats({ section: categoria, onlyActive: true, limit: 50 });
+    let chats;
+    try {
+      chats = await getWebAppChats({ section: categoria, onlyActive: true, limit: 50 });
+    } catch (error) {
+      console.error('❌ Error cargando categoría:', error.message);
+      await ctx.answerCbQuery('No pude cargar esta categoría. Intenta de nuevo.', { show_alert: true });
+      return;
+    }
 
     const rows = [];
     const lines = ['📁 ' + categoria, '', 'Selecciona un canal o grupo:'];
