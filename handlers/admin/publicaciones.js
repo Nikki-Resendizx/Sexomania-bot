@@ -95,7 +95,7 @@ function setupPublicacionesHandler(bot) {
     if (!snap.exists) return ctx.answerCbQuery('Publicación no encontrada', { show_alert: true });
     ctx.session = ctx.session || {};
     ctx.session.publicacionEdit = id;
-    await ctx.reply('✏️ Envía el nuevo texto, foto, video o documento para reemplazar el contenido.\\n\\n/cancel para cancelar.');
+    await ctx.reply('✏️ Envía el nuevo texto, foto, video o documento para reemplazar el contenido.\n\n/cancel para cancelar.');
     await ctx.answerCbQuery();
   });
 
