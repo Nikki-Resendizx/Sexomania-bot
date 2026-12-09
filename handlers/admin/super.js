@@ -1,6 +1,6 @@
 const { Markup } = require('telegraf');
 const { db } = require('../../config/firebase');
-const { isAdmin, ADMIN_IDS, ESTADOS_CHAT } = require('../../config/constantes');
+const { isAdmin, ADMIN_IDS, DYNAMIC_ADMIN_IDS, ESTADOS_CHAT } = require('../../config/constantes');
 const { getCategorias } = require('../../config/categorias');
 
 const guard = ctx => isAdmin(ctx.from?.id);
@@ -108,7 +108,8 @@ function register(bot){
   bot.action('super_chats',async ctx=>{if(!guard(ctx))return ctx.answerCbQuery('⛔',{show_alert:true});await renderChats(ctx);await ctx.answerCbQuery();});
   bot.action(/^super_chats_page_(\d+)(?:_(.+))?$/,async ctx=>{if(!guard(ctx))return ctx.answerCbQuery('⛔',{show_alert:true});await renderChats(ctx,Number(ctx.match[1]),ctx.match[2]||null);await ctx.answerCbQuery();});
   bot.action('super_pending',async ctx=>{if(!guard(ctx))return ctx.answerCbQuery('⛔',{show_alert:true});await renderPending(ctx);await ctx.answerCbQuery();});
-  bot.action('super_banned_chats',async ctx=>{if(!guard(ctx))return ctx.answerCbQuery('⛔',{show_alert:true});await renderChats(ctx,0,'baneado');await ctx.answerCbQuery();});
+  bot.action('super_banned_chats',async ctx=>{if(!guard(ctx))return ctx.answerCbQuery('⛔',{show_alert:true});await renderChats(ctx,0,'caido');await ctx.answerCbQuery();});
+  bot.action('super_only_banned_chats',async ctx=>{if(!guard(ctx))return ctx.answerCbQuery('⛔',{show_alert:true});await renderChats(ctx,0,'baneado');await ctx.answerCbQuery();});
 
   bot.action('super_banned',async ctx=>{if(!guard(ctx))return ctx.answerCbQuery('⛔',{show_alert:true});await renderBannedUsers(ctx);await ctx.answerCbQuery();});
   bot.action('super_unban_all_users',async ctx=>{
@@ -147,8 +148,8 @@ function register(bot){
       const snap=db?await db.collection('config').doc('admins').get():null;let ids=[...new Set([...ADMIN_IDS,...((snap?.exists?snap.data()?.ids:[])||[]).map(Number)])];
       if(ctx.session.superAdminAction==='add'){if(!ids.includes(id))ids.push(id);}else{ids=ids.filter(x=>x!==id);if(ADMIN_IDS.includes(id))return ctx.reply('❌ Un ADMIN_ID del entorno no puede eliminarse desde el panel.');}
       if(db)await db.collection('config').doc('admins').set({ids,updatedAt:new Date()},{merge:true});
-      if(ctx.session.superAdminAction==='add'&&!ADMIN_IDS.includes(id))ADMIN_IDS.push(id);
-      if(ctx.session.superAdminAction==='remove'){const i=ADMIN_IDS.indexOf(id);if(i>=0)ADMIN_IDS.splice(i,1);}
+      if(ctx.session.superAdminAction==='add'&&!ADMIN_IDS.includes(id))DYNAMIC_ADMIN_IDS.add(id);
+      if(ctx.session.superAdminAction==='remove')DYNAMIC_ADMIN_IDS.delete(id);
       ctx.session.superAdminAction=null;return ctx.reply('✅ Administradores actualizados.');
     }
     if(ctx.session.superSearch==='user'&&ctx.message.text){
