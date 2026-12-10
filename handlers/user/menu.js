@@ -120,8 +120,15 @@ function setupUserHandler(bot) {
       // Las data:image/base64 se convierten únicamente en memoria.
       // No se crea archivo temporal y no se escribe nada en Firebase.
       if (foto) {
-        await ctx.replyWithPhoto(foto, { caption, parse_mode: 'HTML', ...keyboard });
-        return ctx.answerCbQuery('📸 Foto extraída de la WebApp');
+        // Telegram limita a 1024 caracteres el caption de una foto.
+        // Si la plantilla supera ese límite, se envía la foto y después el texto completo.
+        if (caption.length <= 900) {
+          await ctx.replyWithPhoto(foto, { caption, parse_mode: 'HTML', ...keyboard });
+        } else {
+          await ctx.replyWithPhoto(foto);
+          await ctx.reply(caption, { parse_mode: 'HTML', ...keyboard });
+        }
+        return ctx.answerCbQuery('📸 Foto y plantilla de publicación enviadas');
       }
 
       await ctx.reply(caption, { parse_mode: 'HTML', ...keyboard });
