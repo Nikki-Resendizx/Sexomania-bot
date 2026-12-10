@@ -201,8 +201,8 @@ function menu(bot) {
       if (create.step === 'enlace') {
         const link = /^(https?:\/\/|tg:\/\/)/i.test(text) ? text : '';
         if (text.toLowerCase() !== 'omitir' && !link) return ctx.reply('Enlace no válido. Envía un enlace https://t.me/... o escribe Omitir.');
-        create.data.link = link;
-        create.data.enlace = link;
+        create.data.link = link || (create.data.username ? 'https://t.me/' + create.data.username : '');
+        create.data.enlace = create.data.link;
         create.step = 'tipo';
         return ctx.reply('5/7 · Selecciona el tipo de publicación:', Markup.inlineKeyboard([
           [Markup.button.callback('👥 GRUPO', 'adm_webapp_type_grupo'), Markup.button.callback('📢 CANAL', 'adm_webapp_type_canal')],
