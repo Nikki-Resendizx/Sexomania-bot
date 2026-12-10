@@ -165,7 +165,7 @@ function menu(bot) {
     await ctx.editMessageText('🗑️ Publicación eliminada.', Markup.inlineKeyboard([[Markup.button.callback('📋 VER PUBLICACIONES', 'adm_webapp_list')], [Markup.button.callback('⬅️ VOLVER', 'adm_webapp_menu')]]));
   });
 
-  bot.action(/^adm_webapp_edit_(.+)$/, async ctx => {
+  bot.action(/^adm_webapp_edit_(admin_[a-z0-9]+)$/, async ctx => {
     if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
     const id = ctx.match[1];
     ctx.session = ctx.session || {};
