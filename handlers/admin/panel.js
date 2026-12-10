@@ -12,7 +12,6 @@ const panelKeyboard = () => Markup.inlineKeyboard([
   [Markup.button.callback('📋 LISTAS', 'adm_lists_menu'), Markup.button.callback('🔘 BOTONERA', 'adm_button_menu')],
   [Markup.button.callback('🤖 BOT', 'adm_bot_menu'), Markup.button.callback('👑 ADMINISTRADORES', 'adm_admins_menu')],
   [Markup.button.callback('📊 ESTADÍSTICAS', 'super_stats'), Markup.button.callback('🗄️ ALMACENAMIENTO', 'adm_storage_menu')],
-  [Markup.button.callback('🧰 HERRAMIENTAS', 'adm_tools_menu'), Markup.button.callback('👋 BIENVENIDA', 'adm_welcome')],
   [Markup.button.callback('❌ CERRAR', 'adm_close')]
 ]);
 
