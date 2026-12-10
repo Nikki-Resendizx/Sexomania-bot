@@ -4,6 +4,7 @@ const { getWebAppChats, getWebAppChat, getWebAppSections } = require('../../conf
 const { sendToStore } = require('../../config/telegramStore');
 const { isAdmin, ESTADOS_CHAT } = require('../../config/constantes');
 const { getCategorias } = require('../../config/categorias');
+const { getCategoryByLabel } = require('../../config/catalogoCategorias');
 const { getMenuInline } = require('../../utils/keyboards');
 const { prepararFotoTelegram } = require('../../utils/webappExtractor');
 const { crearTextoPublicacionChat } = require('../../config/plantillas');
@@ -195,9 +196,11 @@ function setupUserHandler(bot) {
       return ctx.answerCbQuery('Registro no encontrado', { show_alert: true });
     }
 
+    const stableCategory = getCategoryByLabel(categoria);
     await ref.set({
-      categoria,
-      seccion: categoria,
+      categoria: stableCategory?.label || categoria,
+      categoriaId: stableCategory?.id || null,
+      seccion: stableCategory?.seccion || categoria,
       actualizado: new Date(),
       aprobado: false,
       activo: false,
