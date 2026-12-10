@@ -47,12 +47,13 @@ async function renderUserCategories(ctx, edit = false) {
     Markup.button.callback((i + 1) + '. ' + String(cat), 'user_cat_' + i)
   ]);
   rows.push([Markup.button.callback('⬅️ INICIO', 'user_home', { style: 'danger' })]);
-  const text = '📁 CATEGORÍAS\n\nSelecciona una categoría:';
+  const text = categorias.length
+    ? '📁 CATEGORÍAS\\n\\nSelecciona una categoría con chats publicados en la WebApp:'
+    : '📁 CATEGORÍAS\\n\\nTodavía no hay chats publicados en las categorías de la WebApp.';
   const keyboard = Markup.inlineKeyboard(rows);
   if (edit) await editUserMenuMessage(ctx, text, keyboard);
   else await ctx.reply(text, keyboard);
 }
-
 function setupUserHandler(bot) {
   bot.action('ver_categorias_user', async ctx => {
     if (!guardUser(ctx)) return ctx.answerCbQuery('Sesión no disponible', { show_alert: true });
