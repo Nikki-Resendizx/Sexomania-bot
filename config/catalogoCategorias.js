@@ -25,6 +25,6 @@ function resolveCategory(data = {}) {
   const section = String(data.seccion || '').trim();
   const bySection = CATEGORIAS.find(cat => cat.seccion.toLowerCase() === section.toLowerCase() ||
     cat.aliases.some(alias => alias.toLowerCase() === section.toLowerCase()));
-  return bySection || getCategoryByLabel(data.categoria) || getCategoryByLabel(section);
+  return getCategoryById(data.categoriaId) || bySection || getCategoryByLabel(data.categoria) || getCategoryByLabel(section);
 }
 module.exports = { CATEGORIAS, getCategoryById, getCategoryByLabel, resolveCategory };
