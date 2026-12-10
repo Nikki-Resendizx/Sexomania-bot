@@ -6,12 +6,11 @@ const { sendToStore } = require('../../config/telegramStore');
 
 const guard = ctx => isAdmin(ctx.from && ctx.from.id);
 const panelKeyboard = () => Markup.inlineKeyboard([
-  [Markup.button.callback('👋 BIENVENIDA', 'adm_welcome'), Markup.button.callback('📁 CATEGORÍAS', 'admin_cats_menu')],
-  [Markup.button.callback('💬 CHATS', 'adm_chats_menu'), Markup.button.callback('👥 USUARIOS', 'adm_users_menu')],
-  [Markup.button.callback('📢 PUBLICACIONES', 'adm_publicaciones_menu'), Markup.button.callback('📝 PLANTILLAS', 'adm_templates_menu')],
-  [Markup.button.callback('📋 LISTAS', 'adm_lists_menu'), Markup.button.callback('🔘 BOTONERA', 'adm_button_menu')],
-  [Markup.button.callback('🤖 BOT', 'adm_bot_menu'), Markup.button.callback('👑 ADMINISTRADORES', 'adm_admins_menu')],
-  [Markup.button.callback('📊 ESTADÍSTICAS', 'super_stats'), Markup.button.callback('🗄️ ALMACENAMIENTO', 'adm_storage_menu')],
+  [Markup.button.callback('👋 BIENVENIDA', 'adm_welcome'), Markup.button.callback('📝 PLANTILLAS', 'adm_templates_menu'), Markup.button.callback('📁 CATEGORÍAS', 'admin_cats_menu')],
+  [Markup.button.callback('💬 CHATS', 'adm_chats_menu'), Markup.button.callback('👥 USUARIOS', 'adm_users_menu'), Markup.button.callback('👑 ADMINS', 'adm_admins_menu')],
+  [Markup.button.callback('🧰 HERRAMIENTAS', 'adm_tools_menu'), Markup.button.callback('🤖 BOT', 'adm_bot_menu'), Markup.button.callback('📊 ESTADÍSTICAS', 'super_stats')],
+  [Markup.button.callback('📢 PUBLICACIÓN', 'adm_publicaciones_menu'), Markup.button.callback('🔘 BOTONERAS', 'adm_button_menu'), Markup.button.callback('📋 LISTAS', 'adm_lists_menu')],
+  [Markup.button.callback('🗄️ ALMACENAMIENTO', 'adm_storage_menu'), Markup.button.callback('🌐 PUBLICACIONES WEBAPP', 'adm_webapp_menu')],
   [Markup.button.callback('❌ CERRAR', 'adm_close')]
 ]);
 
