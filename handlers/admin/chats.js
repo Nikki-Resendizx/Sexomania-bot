@@ -4,6 +4,7 @@ const { extraerInfoChat } = require('../../utils/extractor');
 const { getDetallesChatKeyboard } = require('../../utils/keyboards');
 const { ESTADOS_CHAT, isAdmin } = require('../../config/constantes');
 const { getCategorias } = require('../../config/categorias');
+const { getCategoryByLabel } = require('../../config/catalogoCategorias');
 
 function setupChatsHandler(bot) {
   const guard = ctx => isAdmin(ctx.from?.id);
@@ -78,7 +79,13 @@ function setupChatsHandler(bot) {
     const cats = await getCategorias();
     const cat = cats[Number(ctx.match[2])];
     if (!cat) return ctx.answerCbQuery('Categoría no encontrada', { show_alert: true });
-    await db.collection('chats').doc(chatId).update({ categoria: cat, actualizado: new Date() });
+    const stableCategory = getCategoryByLabel(cat);
+    await db.collection('chats').doc(chatId).update({
+      categoria: stableCategory?.label || cat,
+      categoriaId: stableCategory?.id || null,
+      seccion: stableCategory?.seccion || cat,
+      actualizado: new Date()
+    });
     await ctx.answerCbQuery(`Categoría cambiada a ${cat}`);
     let doc = await db.collection('chats').doc(chatId).get();
     await ctx.reply(`✅ Categoría actualizada: ${cat}`, getDetallesChatKeyboard(chatId));
