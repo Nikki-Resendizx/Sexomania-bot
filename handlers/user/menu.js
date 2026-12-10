@@ -5,7 +5,8 @@ const { sendToStore } = require('../../config/telegramStore');
 const { isAdmin, ESTADOS_CHAT } = require('../../config/constantes');
 const { getCategorias } = require('../../config/categorias');
 const { getMenuInline } = require('../../utils/keyboards');
-const { prepararFotoTelegram, crearCaptionWebApp } = require('../../utils/webappExtractor');
+const { prepararFotoTelegram } = require('../../utils/webappExtractor');
+const { crearTextoPublicacionChat } = require('../../config/plantillas');
 
 function guardUser(ctx) {
   return Boolean(ctx.from?.id);
@@ -108,7 +109,7 @@ function setupUserHandler(bot) {
       if (!chat) return ctx.answerCbQuery('Publicación no encontrada', { show_alert: true });
       if (chat.activo === false) return ctx.answerCbQuery('Este enlace ya no está disponible', { show_alert: true });
 
-      const caption = crearCaptionWebApp(chat);
+      const caption = await crearTextoPublicacionChat(chat);
       const foto = prepararFotoTelegram(chat.foto);
       const rows = [];
       if (chat.link) rows.push([Markup.button.url('⚡ UNETE AQUI ⚡', String(chat.link))]);
