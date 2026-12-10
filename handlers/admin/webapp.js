@@ -2,6 +2,7 @@ const { Markup } = require('telegraf');
 const { db } = require('../../config/firebase');
 const { isAdmin } = require('../../config/constantes');
 const { getCategorias } = require('../../config/categorias');
+const { getCategoryByLabel } = require('../../config/catalogoCategorias');
 
 const guard = ctx => isAdmin(ctx.from?.id);
 const esc = value => String(value ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -64,8 +65,10 @@ function menu(bot) {
     const cats = await getCategorias();
     const category = cats[Number(ctx.match[1])];
     if (!category) return ctx.answerCbQuery('Categoría no encontrada', { show_alert: true });
-    ctx.session.webappAdminCreate.data.seccion = category;
-    ctx.session.webappAdminCreate.data.categoria = category;
+    const stableCategory = getCategoryByLabel(category);
+    ctx.session.webappAdminCreate.data.seccion = stableCategory?.seccion || category;
+    ctx.session.webappAdminCreate.data.categoria = stableCategory?.label || category;
+    ctx.session.webappAdminCreate.data.categoriaId = stableCategory?.id || null;
     ctx.session.webappAdminCreate.step = 'descripcion';
     await ctx.reply('7/7 · Escribe la descripción que aparecerá en la WebApp. Para dejarla vacía, escribe Omitir.');
     await ctx.answerCbQuery();
@@ -225,6 +228,7 @@ function menu(bot) {
           tipo: data.tipo,
           seccion: data.seccion,
           categoria: data.categoria,
+          categoriaId: data.categoriaId || null,
           desc: data.desc || '',
           descripcion: data.descripcion || '',
           solicitante: ctx.from.id,
