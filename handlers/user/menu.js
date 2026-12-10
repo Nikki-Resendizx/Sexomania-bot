@@ -186,7 +186,7 @@ function setupUserHandler(bot) {
     if (!db) return ctx.answerCbQuery('Firebase no disponible', { show_alert: true });
 
     const chatId = ctx.match[1];
-    const categorias = await getWebAppSections();
+    const categorias = await getCategorias();
     const categoria = categorias[Number(ctx.match[2])];
     if (!categoria) return ctx.answerCbQuery('Categoría no encontrada', { show_alert: true });
 
