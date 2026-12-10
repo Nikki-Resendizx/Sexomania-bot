@@ -74,11 +74,8 @@ function menu(bot) {
   bot.action('adm_webapp_list', async ctx => {
     if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
     if (!db) return ctx.answerCbQuery('Firestore no disponible', { show_alert: true });
-    const snap = await db.collection('chats').limit(50).get();
-    const docs = snap.docs.filter(doc => {
-      const d = doc.data() || {};
-      return d.creadoDesdeBotAdmin === true;
-    });
+    const snap = await db.collection('chats').where('creadoDesdeBotAdmin', '==', true).limit(50).get();
+    const docs = snap.docs;
     const rows = docs.map(doc => {
       const d = doc.data() || {};
       const status = d.activo !== false && d.aprobado !== false ? '🟢' : '⚪';
