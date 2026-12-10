@@ -1,6 +1,6 @@
 const { Markup } = require('telegraf');
 const { db } = require('../../config/firebase');
-const { getWebAppChats, getWebAppChat } = require('../../config/webappData');
+const { getWebAppChats, getWebAppChat, getWebAppSections } = require('../../config/webappData');
 const { sendToStore } = require('../../config/telegramStore');
 const { isAdmin, ESTADOS_CHAT } = require('../../config/constantes');
 const { getCategorias } = require('../../config/categorias');
@@ -42,7 +42,7 @@ async function editUserMenuMessage(ctx, text, keyboard, options = {}) {
 }
 
 async function renderUserCategories(ctx, edit = false) {
-  const categorias = await getCategorias();
+  const categorias = await getWebAppSections();
   const rows = categorias.map((cat, i) => [
     Markup.button.callback((i + 1) + '. ' + String(cat), 'user_cat_' + i)
   ]);
@@ -62,7 +62,13 @@ function setupUserHandler(bot) {
 
   bot.action(/^user_cat_(\d+)$/, async ctx => {
     if (!guardUser(ctx)) return ctx.answerCbQuery('Sesión no disponible', { show_alert: true });
-    const categorias = await getCategorias();
+    let categorias;
+    try {
+      categorias = await getWebAppSections();
+    } catch (error) {
+      console.error('❌ Error cargando categorías de la WebApp:', error.message);
+      return ctx.answerCbQuery('No pude cargar las categorías publicadas.', { show_alert: true });
+    }
     const categoria = categorias[Number(ctx.match[1])];
     if (!categoria) return ctx.answerCbQuery('Categoría no encontrada', { show_alert: true });
 
