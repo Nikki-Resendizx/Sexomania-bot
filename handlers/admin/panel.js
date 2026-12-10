@@ -171,11 +171,11 @@ function register(bot) {
   setupAdminNavigation(bot);
   bot.command('admin', async ctx => {
     if (!guard(ctx)) return ctx.reply('⛔ Solo administradores.');
-    await ctx.reply('⚙️ PANEL DE ADMINISTRACIÓN\n\nSelecciona un módulo:', panelKeyboard());
+    await ctx.reply('𝗣𝗔𝗡𝗘𝗟 𝗗𝗘 𝗔𝗗𝗠𝗜𝗡 𝗗𝗘𝗟 𝗕𝗢𝗧\n\nSelecciona un módulo:', panelKeyboard());
   });
   bot.action('admin_back', async ctx => {
     if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
-    await ctx.editMessageText('⚙️ PANEL DE ADMINISTRACIÓN\n\nSelecciona un módulo:', panelKeyboard());
+    await ctx.editMessageText('𝗣𝗔𝗡𝗘𝗟 𝗗𝗘 𝗔𝗗𝗠𝗜𝗡 𝗗𝗘𝗟 𝗕𝗢𝗧\n\nSelecciona un módulo:', panelKeyboard());
     await ctx.answerCbQuery();
   });
   bot.action('adm_close', async ctx => {
