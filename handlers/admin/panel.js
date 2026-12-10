@@ -8,10 +8,11 @@ const guard = ctx => isAdmin(ctx.from && ctx.from.id);
 const panelKeyboard = () => Markup.inlineKeyboard([
   [Markup.button.callback('👋 BIENVENIDA', 'adm_welcome'), Markup.button.callback('📁 CATEGORÍAS', 'admin_cats_menu')],
   [Markup.button.callback('💬 CHATS', 'adm_chats_menu'), Markup.button.callback('👥 USUARIOS', 'adm_users_menu')],
-  [Markup.button.callback('📢 PUBLICACIONES', 'adm_publicaciones_menu'), Markup.button.callback('📝 LISTAS', 'adm_lists_menu')],
-  [Markup.button.callback('🔘 BOTONERA', 'adm_button_menu'), Markup.button.callback('🤖 BOT', 'adm_bot_menu')],
-  [Markup.button.callback('👑 ADMINISTRADORES', 'adm_admins_menu'), Markup.button.callback('📊 ESTADÍSTICAS', 'super_stats')],
-  [Markup.button.callback('🗄️ ALMACENAMIENTO', 'adm_storage_menu'), Markup.button.callback('🧰 HERRAMIENTAS', 'adm_tools_menu')],
+  [Markup.button.callback('📢 PUBLICACIONES', 'adm_publicaciones_menu'), Markup.button.callback('📝 PLANTILLAS', 'adm_templates_menu')],
+  [Markup.button.callback('📋 LISTAS', 'adm_lists_menu'), Markup.button.callback('🔘 BOTONERA', 'adm_button_menu')],
+  [Markup.button.callback('🤖 BOT', 'adm_bot_menu'), Markup.button.callback('👑 ADMINISTRADORES', 'adm_admins_menu')],
+  [Markup.button.callback('📊 ESTADÍSTICAS', 'super_stats'), Markup.button.callback('🗄️ ALMACENAMIENTO', 'adm_storage_menu')],
+  [Markup.button.callback('🧰 HERRAMIENTAS', 'adm_tools_menu'), Markup.button.callback('👋 BIENVENIDA', 'adm_welcome')],
   [Markup.button.callback('❌ CERRAR', 'adm_close')]
 ]);
 
@@ -130,6 +131,10 @@ function setupAdminNavigation(bot) {
 
   menu('adm_publicaciones_menu', '📢 PUBLICACIONES\n\nContenido publicado y gestión.', [
     [Markup.button.callback('📢 GESTIONAR PUBLICACIONES', 'admin_publicaciones')]
+  ]);
+
+  menu('adm_templates_menu', '📝 PLANTILLAS\n\nDiseña y activa la plantilla que se utiliza al seleccionar un chat en Categorías.', [
+    [Markup.button.callback('📝 CREAR / EDITAR / ACTIVAR', 'admin_templates_manage')]
   ]);
 
   menu('adm_lists_menu', '📝 LISTAS\n\nAdministra las listas guardadas en Firebase.', [
