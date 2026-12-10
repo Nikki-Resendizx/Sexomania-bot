@@ -303,6 +303,7 @@ require('./handlers/admin/publicaciones')(bot);
 require('./handlers/admin/advanced')(bot);
 require('./handlers/admin/plantillas')(bot);
 require('./handlers/admin/webapp')(bot);
+require('./handlers/admin/categoryMigration')(bot);
 require('./handlers/admin/super')(bot);
 require('./handlers/user/menu')(bot);
 
