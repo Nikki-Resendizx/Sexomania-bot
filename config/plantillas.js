@@ -10,6 +10,20 @@ async function getPlantillaPublicacionActiva() {
   return { id: snap.id, ...(snap.data() || {}) };
 }
 
+// Permite una plantilla compartida para todos los chats y, opcionalmente,
+// una plantilla alternativa asignada a un chat concreto.
+async function getPlantillaPublicacionParaChat(chat = {}) {
+  if (!db) return null;
+  const individualId = chat.plantillaId || chat.templateId || chat.plantillaPublicacionId;
+  if (individualId) {
+    const individual = await db.collection('plantillas').doc(String(individualId)).get();
+    if (individual.exists && individual.data()?.activa !== false) {
+      return { id: individual.id, ...(individual.data() || {}) };
+    }
+  }
+  return getPlantillaPublicacionActiva();
+}
+
 function escaparVariable(value) {
   return String(value ?? '').replace(/[&<>"]/g, ch => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
@@ -35,7 +49,7 @@ function reemplazarVariablesPlantilla(plantilla, chat = {}) {
     emojiCat: chat.emojiCat || chat.emojiCategoria || chat.emoji || '📁',
     categoria: chat.seccion || chat.categoria || 'Sin categoría',
     nombre: chat.nombre || chat.titulo || 'Sin nombre',
-    descripcion: chat.descripcion || chat.desc || 'Sin descripción',
+    descripcion: chat.descripcion || chat.desc || chat.biografia || chat.description || 'Sin descripción',
     vistas: chat.vistas ?? chat.clicks ?? chat.visitas ?? 0,
     estrellas: valorEstrellas(chat),
     etiquetas
@@ -46,7 +60,7 @@ function reemplazarVariablesPlantilla(plantilla, chat = {}) {
 }
 
 async function crearTextoPublicacionChat(chat) {
-  const activa = await getPlantillaPublicacionActiva();
+  const activa = await getPlantillaPublicacionParaChat(chat);
   const plantilla = activa?.contenido || activa?.texto ||
     '📌 <b>{nombre}</b>\n\n{emojiCat} <b>{categoria}</b>\n\n📝 {descripcion}\n\n👁️ {vistas} vistas\n⭐ {estrellas}\n🏷️ {etiquetas}';
   return reemplazarVariablesPlantilla(plantilla, chat);
@@ -54,6 +68,7 @@ async function crearTextoPublicacionChat(chat) {
 
 module.exports = {
   getPlantillaPublicacionActiva,
+  getPlantillaPublicacionParaChat,
   reemplazarVariablesPlantilla,
   crearTextoPublicacionChat
 };
