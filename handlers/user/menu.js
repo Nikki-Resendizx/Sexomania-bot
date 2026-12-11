@@ -102,19 +102,24 @@ function setupUserHandler(bot) {
     await ctx.answerCbQuery();
   });
 
-  bot.action(/^user_chat_(.+)$/, async ctx => {
+  bot.action(/^user_(chat|my_chat)_(.+)$/, async ctx => {
     if (!guardUser(ctx)) return ctx.answerCbQuery('Sesión no disponible', { show_alert: true });
     try {
-      // SOLO LECTURA: obtenemos el registro original de la fuente de datos de la WebApp.
-      const chat = await getWebAppChat(String(ctx.match[1]));
+      // Categorías solo muestra chats activos; Mis chats también permite
+      // consultar la plantilla de los registros propios aún pendientes.
+      const ownChat = ctx.match[1] === 'my_chat';
+      const chat = await getWebAppChat(String(ctx.match[2]));
       if (!chat) return ctx.answerCbQuery('Publicación no encontrada', { show_alert: true });
-      if (chat.activo === false) return ctx.answerCbQuery('Este enlace ya no está disponible', { show_alert: true });
+      if (!ownChat && chat.activo === false) return ctx.answerCbQuery('Este enlace ya no está disponible', { show_alert: true });
+      if (ownChat && Number(chat.solicitante) !== Number(ctx.from.id) && !isAdmin(ctx.from.id)) {
+        return ctx.answerCbQuery('Este chat no pertenece a tu cuenta', { show_alert: true });
+      }
 
       const caption = await crearTextoPublicacionChat(chat);
       const foto = prepararFotoTelegram(chat.foto);
       const rows = [];
       if (chat.link) rows.push([Markup.button.url('⚡ UNETE AQUI ⚡', String(chat.link))]);
-      rows.push([Markup.button.callback('⬅️ VOLVER A CATEGORÍAS', 'ver_categorias_user', { style: 'danger' })]);
+      rows.push([Markup.button.callback(ownChat ? '⬅️ VOLVER A MIS CHATS' : '⬅️ VOLVER A CATEGORÍAS', ownChat ? 'mis_chats' : 'ver_categorias_user', { style: 'danger' })]);
       rows.push([Markup.button.callback('🏠 INICIO', 'user_home', { style: 'danger' })]);
       const keyboard = Markup.inlineKeyboard(rows);
 
@@ -151,19 +156,23 @@ function setupUserHandler(bot) {
       return;
     }
 
-    const lines = ['MIS GRUPOS Y CANALES', ''];
+    const lines = ['🗂️ MIS GRUPOS Y CANALES', '', 'Selecciona un chat para abrir su plantilla con sus propios datos:'];
+    const rows = [];
     if (!chats.length) {
-      lines.push('Todavía no has registrado ningún canal o grupo.');
+      lines.push('', 'Todavía no has registrado ningún canal o grupo.');
     } else {
-      chats.forEach((chat, i) => {
-        lines.push((i + 1) + '. ' + (chat.nombre || chat.id) + ' — ' + (chat.estado || 'pendiente'));
+      chats.forEach((chat) => {
+        const status = chat.estado || (chat.activo ? 'activo' : 'pendiente');
+        rows.push([Markup.button.callback(
+          (chat.activo ? '🟢 ' : '🟡 ') + String(chat.nombre || chat.id).slice(0, 42) + ' · ' + status,
+          'user_my_chat_' + chat.id
+        )]);
       });
     }
+    rows.push([Markup.button.callback('➕ AGREGAR', 'agregar_chat', { style: 'primary' })]);
+    rows.push([Markup.button.callback('🏠 INICIO', 'user_home')]);
 
-    await editUserMenuMessage(ctx, lines.join('\n'), Markup.inlineKeyboard([
-      [Markup.button.callback('+ AGREGAR', 'agregar_chat', { style: 'primary' })],
-      [Markup.button.callback('🏠 INICIO', 'user_home')]
-    ]));
+    await editUserMenuMessage(ctx, lines.join('\n'), Markup.inlineKeyboard(rows));
     await ctx.answerCbQuery();
   });
 
