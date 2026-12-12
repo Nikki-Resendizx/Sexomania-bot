@@ -2,6 +2,7 @@ const { Markup } = require('telegraf');
 const { db } = require('../../config/firebase');
 const { isAdmin } = require('../../config/constantes');
 const { reemplazarVariablesPlantilla } = require('../../config/plantillas');
+const { telegramEntitiesToHtml } = require('../../utils/messageFormat');
 
 const guard = ctx => isAdmin(ctx.from?.id);
 const menu = rows => Markup.inlineKeyboard([...rows, [Markup.button.callback('⬅️ VOLVER', 'admin_back')]]);
@@ -182,7 +183,9 @@ function register(bot) {
     const rawContent = typeof ctx.message.text === 'string'
       ? ctx.message.text
       : (typeof ctx.message.caption === 'string' ? ctx.message.caption : '');
+    const entities = Array.isArray(ctx.message.entities) ? ctx.message.entities : (Array.isArray(ctx.message.caption_entities) ? ctx.message.caption_entities : []);
     const text = rawContent.trim();
+    const formattedContent = telegramEntitiesToHtml(rawContent, entities);
 
     if (ctx.session.templateCreate?.step === 'name') {
       if (!text || text.startsWith('/')) return next();
@@ -200,7 +203,7 @@ function register(bot) {
       try {
         await db.collection('plantillas').doc(id).set({
           nombre: flow.name,
-          contenido: text,
+          contenido: formattedContent,
           activa: false,
           creadoPor: ctx.from.id,
           creadoAt: new Date(),
@@ -222,7 +225,7 @@ function register(bot) {
       const id = ctx.session.templateEdit;
       try {
         await db.collection('plantillas').doc(id).set({
-          contenido: text,
+          contenido: formattedContent,
           actualizadoAt: new Date()
         }, { merge: true });
         ctx.session.templateEdit = null;
