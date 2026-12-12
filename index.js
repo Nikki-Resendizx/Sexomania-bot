@@ -84,7 +84,11 @@ function instalarMotorFormatoTelegram(telegram) {
       const source = caption ? opts.caption : args[textIndex];
       if (source !== undefined && source !== null) {
         const prepared = prepareMessage(source, opts);
-        if (caption) {\n          const captionOptions = { ...prepared.options, caption: prepared.text };\n          if (captionOptions.entities) { captionOptions.caption_entities = captionOptions.entities; delete captionOptions.entities; }\n          args[optionsIndex] = captionOptions;\n        }
+        if (caption) {
+          const captionOptions = { ...prepared.options, caption: prepared.text };
+          if (captionOptions.entities) { captionOptions.caption_entities = captionOptions.entities; delete captionOptions.entities; }
+          args[optionsIndex] = captionOptions;
+        }
         else {
           args[textIndex] = prepared.text;
           args[optionsIndex] = prepared.options;
