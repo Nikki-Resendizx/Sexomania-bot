@@ -135,10 +135,10 @@ function setupUserHandler(bot) {
         // Telegram limita a 1024 caracteres el caption de una foto.
         // Si la plantilla supera ese límite, se envía la foto y después el texto completo.
         if (caption.length <= 900) {
-          await ctx.replyWithPhoto(foto, { caption, parse_mode: 'HTML', ...keyboard });
+          await ctx.replyWithPhoto(foto, { caption, ...keyboard });
         } else {
           await ctx.replyWithPhoto(foto);
-          await ctx.reply(caption, { parse_mode: 'HTML', ...keyboard });
+          await ctx.reply(caption, { ...keyboard });
         }
         return ctx.answerCbQuery('📸 Foto y plantilla de publicación enviadas');
       }
