@@ -5,7 +5,7 @@ async function configureNotificationTopic(ctx) {
   const chat = ctx.chat;
   const threadId = Number(ctx.message?.message_thread_id);
   if (!chat || !['group', 'supergroup'].includes(chat.type)) {
-    throw new Error('Ejecuta /setnotificaciones dentro del tema NOTIFICACIONES del Telegram Store.');
+    throw new Error('Ejecuta /setnotificaciones dentro del tema donde deseas recibir las notificaciones.');
   }
   if (Number(chat.id) !== Number(STORE_GROUP_ID)) {
     throw new Error('Este comando debe ejecutarse dentro del mismo grupo configurado como Telegram Store.');
