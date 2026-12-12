@@ -312,9 +312,9 @@ bot.action('start_menu', async ctx => {
   const caption = await getWelcomeText(nombre, ctx.from?.id);
   try {
     if (foto) await ctx.editMessageMedia({ type: 'photo', media: foto, caption }, keyboard);
-    else await ctx.editMessageText(caption, { parse_mode: 'HTML', reply_markup: keyboard.reply_markup });
+    else await ctx.editMessageText(caption, { reply_markup: keyboard.reply_markup });
   } catch {
-    try { await ctx.reply(caption, { parse_mode: 'HTML', reply_markup: keyboard.reply_markup }); } catch {}
+    try { await ctx.reply(caption, { reply_markup: keyboard.reply_markup }); } catch {}
   }
   await ctx.answerCbQuery();
 });
