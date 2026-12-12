@@ -117,10 +117,10 @@ function register(bot) {
     const response = String(snap.data()?.respuesta || '');
     if (!response) return next();
     try {
-      return await ctx.reply(response, { parse_mode: 'HTML' });
+      return await ctx.reply(response);
     } catch (error) {
       console.error('❌ Error enviando comando /' + name + ':', error.message);
-      return ctx.reply(response.replace(/<[^>]*>/g, ''), { disable_web_page_preview: true });
+      return ctx.reply(response, { disable_web_page_preview: true });
     }
   });
 }
