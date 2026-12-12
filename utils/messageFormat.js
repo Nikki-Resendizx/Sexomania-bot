@@ -2,7 +2,7 @@
  * Motor de formato unificado para textos editables de SEXOMANIA.
  * Acepta HTML, Markdown, MarkdownV2 explícito y RichMessage.
  */
-const HTML_TAG = /<(?:b|strong|i|em|u|ins|s|strike|del|code|pre|a|tg-spoiler|blockquote)(?:\s|>|\/)/i;
+const HTML_TAG = /<(?:b|strong|i|em|u|ins|s|strike|del|code|pre|a|tg-spoiler|tg-emoji|blockquote)(?:\s|>|\/)/i;
 const MARKDOWN = /(?:\*\*[^*]+\*\*|\*[^*\n]+\*|_[^_\n]+_|~[^~\n]+~|\x60[^\x60]+\x60|\[[^\]]+\]\([^)]+\))/;
 
 function safeJson(value) {
