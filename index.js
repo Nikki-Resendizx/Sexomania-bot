@@ -209,9 +209,14 @@ bot.start(async ctx => {
       const { crearTextoPublicacionChat } = require('./config/plantillas');
       const chat = await getWebAppChat(match[1]);
       if (!chat || chat.activo === false) return ctx.reply('❌ Esta publicación ya no está disponible.');
-      const rows = [];
-      if (chat.link) rows.push([{ text: '⚡ UNIRME AL GRUPO / CANAL ⚡', url: String(chat.link) }]);
-      rows.push([{ text: '🌐 ABRIR SEXOMANIA', web_app: { url: WEBAPP_URL } }]);
+      const rows = [[
+        { text: '1⭐', callback_data: 'chat_rate_' + chat.id + '_1', style: 'danger' },
+        { text: '2⭐', callback_data: 'chat_rate_' + chat.id + '_2', style: 'danger' },
+        { text: '3⭐', callback_data: 'chat_rate_' + chat.id + '_3', style: 'success' },
+        { text: '4⭐', callback_data: 'chat_rate_' + chat.id + '_4', style: 'success' },
+        { text: '5⭐', callback_data: 'chat_rate_' + chat.id + '_5', style: 'success' }
+      ]];
+      if (chat.link) rows.push([{ text: '⚡ 𝙐𝙉𝙀𝙏𝙀 𝘼𝙌𝙐𝙄 ⚡', url: String(chat.link), style: 'primary' }]);
       const caption = await crearTextoPublicacionChat(chat);
       const foto = prepararFotoTelegram(chat.foto);
       if (foto && caption.length <= 900) return ctx.replyWithPhoto(foto, { caption, parse_mode: 'HTML', reply_markup: { inline_keyboard: rows } });
@@ -255,7 +260,7 @@ bot.action('start_menu', async ctx => {
 });
 
 bot.command('cancel', async ctx => {
-  if (ctx.session) ['esperandoCanal','cambiandoEnlace','cambiandoNombre','adminCategoryAction','publicacion','publicacionEdit','userAddChat','adminWelcomeText','adminWelcomePhoto','superAdminAction','superSearch','superDM','superBroadcast','superWords','listCreate','templateCreate','templateEdit','webappAdminCreate','webappAdminEdit'].forEach(k => delete ctx.session[k]);
+  if (ctx.session) ['esperandoCanal','cambiandoEnlace','cambiandoNombre','adminCategoryAction','publicacion','publicacionEdit','userAddChat','adminWelcomeText','adminWelcomePhoto','superAdminAction','superSearch','superDM','superBroadcast','superWords','listCreate','templateCreate','templateEdit','customCommandFlow','webappAdminCreate','webappAdminEdit'].forEach(k => delete ctx.session[k]);
   await ctx.reply('✅ Operación cancelada.');
 });
 
