@@ -14,7 +14,7 @@ async function renderList(ctx) {
     return [Markup.button.callback((data.activo === false ? '⚪ ' : '🟢 ') + '/' + doc.id, 'custom_command_open_' + doc.id)];
   });
   rows.push([Markup.button.callback('➕ CREAR COMANDO', 'custom_command_create', { style: 'success' })]);
-  await ctx.editMessageText('🤖 COMANDOS PERSONALIZADOS\n\nCrea comandos /nombre con respuestas editables y formato HTML de Telegram.\n🟢 Activo · ⚪ Desactivado', kb(rows));
+  await ctx.editMessageText('🤖 COMANDOS PERSONALIZADOS\n\nCrea comandos /nombre con respuestas editables y HTML, Markdown, MarkdownV2 o RichMessage.\n🟢 Activo · ⚪ Desactivado', kb(rows));
   await ctx.answerCbQuery();
 }
 
@@ -51,7 +51,7 @@ function register(bot) {
     if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
     ctx.session = ctx.session || {};
     ctx.session.customCommandFlow = { step: 'response', name: ctx.match[1], editing: true };
-    await ctx.reply('✏️ Envía la nueva respuesta de /' + ctx.match[1] + '. Se admite HTML de Telegram.\n/cancel para cancelar.');
+    await ctx.reply('✏️ Envía la nueva respuesta de /' + ctx.match[1] + '. Se detectan HTML, Markdown, MarkdownV2 y RichMessage (JSON).\n/cancel para cancelar.');
     await ctx.answerCbQuery();
   });
 
@@ -85,7 +85,7 @@ function register(bot) {
       if (exists.exists) return ctx.reply('Ese comando ya existe. Elige otro nombre.');
       flow.name = name;
       flow.step = 'response';
-      return ctx.reply('📝 Envía el texto de respuesta para /' + name + '. Puedes usar HTML de Telegram.');
+      return ctx.reply('📝 Envía el texto de respuesta para /' + name + '. Puedes usar HTML, Markdown, MarkdownV2 o RichMessage (JSON).');
     }
     if (flow.step === 'response') {
       try {
