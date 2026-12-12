@@ -1,4 +1,5 @@
 const { db } = require('./firebase');
+const { detectParseMode } = require('../utils/messageFormat');
 
 async function getPlantillaPublicacionActiva() {
   if (!db) return null;
