@@ -304,6 +304,7 @@ require('./handlers/admin/users')(bot);
 require('./handlers/admin/publicaciones')(bot);
 require('./handlers/admin/advanced')(bot);
 require('./handlers/admin/plantillas')(bot);
+require('./handlers/admin/comandos')(bot);
 require('./handlers/admin/webapp')(bot);
 require('./handlers/admin/categoryMigration')(bot);
 require('./handlers/admin/super')(bot);
