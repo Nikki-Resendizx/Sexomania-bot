@@ -55,9 +55,10 @@ function reemplazarVariablesPlantilla(plantilla, chat = {}) {
     estrellas: valorEstrellas(chat),
     etiquetas
   };
-  return String(plantilla || '')
-    .replace(/\{(emojiCat|categoria|nombre|descripcion|vistas|estrellas|etiquetas)\}/g,
-      (_, key) => escaparVariable(values[key]));
+  const source = String(plantilla || '');
+  const html = detectParseMode(source) === 'HTML';
+  return source.replace(/\{(emojiCat|categoria|nombre|descripcion|vistas|estrellas|etiquetas)\}/g,
+    (_, key) => html ? escaparVariable(values[key]) : String(values[key] ?? ''));
 }
 
 async function crearTextoPublicacionChat(chat) {
