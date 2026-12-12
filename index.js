@@ -64,8 +64,8 @@ webServer.listen(WEB_PORT, '0.0.0.0', () => {
 });
 
 const { Telegraf, session, Markup } = require('telegraf');
-const { isAdmin, loadAdmins } = require('./config/constantes');
-const { ensureStoreTopics, sendToStore } = require('./config/telegramStore');
+const { isAdmin, isOwner, loadAdmins } = require('./config/constantes');
+const { ensureStoreTopics, sendToStore, STORE_GROUP_ID } = require('./config/telegramStore');
 const { sendNotification, configureNotificationTopic } = require('./config/notificaciones');
 
 const token = process.env.BOT_TOKEN || process.env.TOKEN_BOT;
@@ -267,6 +267,7 @@ bot.start(async ctx => {
       const { getWebAppChat } = require('./config/webappData');
       const { prepararFotoTelegram } = require('./utils/webappExtractor');
       const { crearTextoPublicacionChat } = require('./config/plantillas');
+      try { await sendToStore(ctx.telegram, 'inicio_webapp', '🟢 <b>INICIO DE LA WEBAPP</b>\n\n👤 Usuario: <code>' + ctx.from.id + '</code>\n🔗 Publicación: <code>' + escapeHtml(match[1]) + '</code>', { parse_mode: 'HTML' }); } catch (logError) { console.error('❌ Registro de inicio WebApp:', logError.message); }
       const chat = await getWebAppChat(match[1]);
       if (!chat || chat.activo === false) return ctx.reply('❌ Esta publicación ya no está disponible.');
       const rows = [[
@@ -284,6 +285,7 @@ bot.start(async ctx => {
       return ctx.reply(caption, { reply_markup: { inline_keyboard: rows } });
     }
     await registrarUsuario(ctx);
+    try { await sendToStore(ctx.telegram, 'inicio_bot', '🟢 <b>INICIO DEL BOT</b>\n\n👤 Usuario: <code>' + ctx.from.id + '</code>\n📛 Nombre: ' + escapeHtml([ctx.from.first_name, ctx.from.last_name].filter(Boolean).join(' ') || 'Sin nombre') + '\n🔗 Username: ' + escapeHtml(ctx.from.username ? '@' + ctx.from.username : 'Sin username'), { parse_mode: 'HTML' }); } catch (logError) { console.error('❌ Registro de inicio del bot:', logError.message); }
     const nombre = ctx.from.first_name || 'bebé';
     const foto = await getFotoBienvenida();
     const keyboard = getWelcomeKeyboard();
@@ -317,6 +319,28 @@ bot.action('start_menu', async ctx => {
     try { await ctx.reply(caption, { reply_markup: keyboard.reply_markup }); } catch {}
   }
   await ctx.answerCbQuery();
+});
+
+
+bot.command('vincular', async ctx => {
+  if (!isOwner(ctx.from?.id)) return ctx.reply('⛔ Este comando está reservado al propietario del bot.');
+  await ctx.reply('⏳ Comprobando el Telegram Store y vinculando los temas...');
+  try {
+    const result = await ensureStoreTopics(bot);
+    const created = result.createdTopics || []; const existing = result.existingTopics || []; const errors = result.errors || [];
+    const lines = ['🧵 <b>RESULTADO DE VINCULACIÓN</b>', '', '📁 Grupo: <code>' + STORE_GROUP_ID + '</code>', '🟢 Creados: ' + created.length, '♻️ Ya vinculados: ' + existing.length, '❌ Errores: ' + errors.length, ''];
+    if (created.length) lines.push('<b>CREADOS</b>', ...created.map(t => '• ' + escapeHtml(t.name) + ' — <code>' + t.threadId + '</code>'), '');
+    if (existing.length) lines.push('<b>YA EXISTÍAN</b>', ...existing.map(t => '• ' + escapeHtml(t.name) + ' — <code>' + t.threadId + '</code>'), '');
+    if (errors.length) lines.push('<b>ERRORES</b>', ...errors.map(t => '• ' + escapeHtml(t.name) + ': ' + escapeHtml(t.message)));
+    if (!errors.length) lines.push('✅ <b>Los 12 temas están vinculados correctamente.</b>');
+    await ctx.reply(lines.join('\n'), { parse_mode: 'HTML' });
+  } catch (error) { console.error('❌ /vincular:', error); await ctx.reply('❌ No se pudo vincular el Telegram Store.\n\n' + escapeHtml(error.message)); }
+});
+
+bot.command('ayuda', async ctx => {
+  try { await sendToStore(ctx.telegram, 'soporte', '⚠️ <b>SOLICITUD DE AYUDA DEL SOPORTE</b>\n\n👤 Usuario: <code>' + ctx.from.id + '</code>\n📛 Nombre: ' + escapeHtml([ctx.from.first_name, ctx.from.last_name].filter(Boolean).join(' ') || 'Sin nombre') + '\n🔗 Username: ' + escapeHtml(ctx.from.username ? '@' + ctx.from.username : 'Sin username'), { parse_mode: 'HTML' }); }
+  catch (error) { console.error('❌ Registro de solicitud de soporte:', error.message); }
+  return ctx.reply('🆘 Describe tu problema o contacta con el equipo de soporte. Tu solicitud quedó registrada si el Telegram Store está disponible.');
 });
 
 bot.command('cancel', async ctx => {
@@ -375,7 +399,11 @@ require('./handlers/admin/categoryMigration')(bot);
 require('./handlers/admin/super')(bot);
 require('./handlers/user/menu')(bot);
 
-bot.action('ayuda', ctx => ctx.reply('Usa /start para volver al menú.'));
+bot.action('ayuda', async ctx => {
+  try { await sendToStore(ctx.telegram, 'soporte', '⚠️ <b>SOLICITUD DE AYUDA DEL SOPORTE</b>\n\n👤 Usuario: <code>' + ctx.from.id + '</code>\n🔗 Username: ' + escapeHtml(ctx.from.username ? '@' + ctx.from.username : 'Sin username'), { parse_mode: 'HTML' }); }
+  catch (error) { console.error('❌ Registro de solicitud de soporte:', error.message); }
+  await ctx.reply('🆘 Usa /start para volver al menú o /ayuda para registrar una solicitud de soporte.');
+});
 
 bot.catch((error, ctx) => {
   console.error('❌ Error no controlado:', {
