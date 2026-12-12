@@ -3,6 +3,7 @@ const { db, isFirebaseReady } = require('../../config/firebase');
 const { isAdmin, ADMIN_IDS, CACHE_CANALES } = require('../../config/constantes');
 const { getCategorias, agregarCategoria, editarCategoria, eliminarCategoria, moverCategoria, limpiarCacheCategorias } = require('../../config/categorias');
 const { sendToStore } = require('../../config/telegramStore');
+const { telegramEntitiesToHtml } = require('../../utils/messageFormat');
 
 const guard = ctx => isAdmin(ctx.from && ctx.from.id);
 const panelKeyboard = () => Markup.inlineKeyboard([
@@ -271,8 +272,9 @@ function register(bot) {
   bot.on('message', async (ctx, next) => {
     if (!guard(ctx) || !ctx.session || !db || !ctx.message) return next();
     if (ctx.session.adminWelcomeText && typeof ctx.message.text === 'string') {
-      const value = ctx.message.text.trim();
-      if (!value || value.startsWith('/')) return next();
+      const rawValue = ctx.message.text;
+      const value = telegramEntitiesToHtml(rawValue, ctx.message.entities || []);
+      if (!rawValue.trim() || rawValue.trim().startsWith('/')) return next();
       await db.collection('config').doc('bot').set({ welcomeText: value }, { merge: true });
       try { await sendToStore(ctx.telegram, 'bienvenida', '📝 <b>TEXTO DE BIENVENIDA ACTUALIZADO</b>\n\n' + value); } catch (e) { console.error('❌ Store bienvenida texto:', e.message); }
       ctx.session.adminWelcomeText = null;
