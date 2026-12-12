@@ -32,7 +32,67 @@ function richBlocksToHtml(blocks) {
     }
   }).join('');
 }
-function normalizeRichMessage(input) {
+
+function telegramEntitiesToHtml(text, entities = []) {
+  const source = String(text ?? '');
+  if (!Array.isArray(entities) || !entities.length) return source;
+  const events = new Map();
+  const add = (offset, event) => {
+    if (!events.has(offset)) events.set(offset, []);
+    events.get(offset).push(event);
+  };
+  const escapeAttr = value => escapeHtml(value).replace(/'/g, '&#39;');
+  for (const entity of entities) {
+    const start = Number(entity.offset);
+    const end = start + Number(entity.length);
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end > source.length || end <= start) continue;
+    let open = '', close = '';
+    switch (entity.type) {
+      case 'bold': open = '<b>'; close = '</b>'; break;
+      case 'italic': open = '<i>'; close = '</i>'; break;
+      case 'underline': open = '<u>'; close = '</u>'; break;
+      case 'strikethrough': open = '<s>'; close = '</s>'; break;
+      case 'spoiler': open = '<tg-spoiler>'; close = '</tg-spoiler>'; break;
+      case 'code': open = '<code>'; close = '</code>'; break;
+      case 'pre':
+        open = entity.language ? '<pre><code class="language-' + escapeAttr(entity.language) + '">' : '<pre>';
+        close = entity.language ? '</code></pre>' : '</pre>';
+        break;
+      case 'blockquote': open = '<blockquote>'; close = '</blockquote>'; break;
+      case 'expandable_blockquote': open = '<blockquote expandable>'; close = '</blockquote>'; break;
+      case 'text_link':
+        if (!entity.url) continue;
+        open = '<a href="' + escapeAttr(entity.url) + '">'; close = '</a>'; break;
+      case 'text_mention':
+        if (!entity.user?.id) continue;
+        open = '<a href="tg://user?id=' + Number(entity.user.id) + '">'; close = '</a>'; break;
+      case 'url':
+        { const url = source.slice(start, end); open = '<a href="' + escapeAttr(url) + '">'; close = '</a>'; }
+        break;
+      case 'email':
+        { const email = source.slice(start, end); open = '<a href="mailto:' + escapeAttr(email) + '">'; close = '</a>'; }
+        break;
+      case 'custom_emoji':
+        if (!entity.custom_emoji_id) continue;
+        open = '<tg-emoji emoji-id="' + escapeAttr(entity.custom_emoji_id) + '">'; close = '</tg-emoji>'; break;
+      default: continue;
+    }
+    add(start, { kind: 'open', html: open, end });
+    add(end, { kind: 'close', html: close, start });
+  }
+  if (!events.size) return source;
+  let output = '';
+  let cursor = 0;
+  for (const offset of [...events.keys()].sort((a, b) => a - b)) {
+    output += escapeHtml(source.slice(cursor, offset));
+    const at = events.get(offset);
+    at.sort((a, b) => a.kind === b.kind ? (a.kind === 'close' ? b.start - a.start : b.end - a.end) : (a.kind === 'close' ? -1 : 1));
+    for (const event of at) output += event.html;
+    cursor = offset;
+  }
+  return output + escapeHtml(source.slice(cursor));
+}
+\nfunction normalizeRichMessage(input) {
   let value = input;
   if (typeof value === 'string') value = safeJson(value);
   if (!value || typeof value !== 'object') return null;
@@ -69,4 +129,4 @@ function prepareMessage(input, options = {}) {
   text = text.replace(/^\[\[(?:HTML|TELEGRAM_HTML|MARKDOWNV2|MARKDOWN)\]\]\s*/i, '');
   return { text, options: result };
 }
-module.exports = { prepareMessage, detectParseMode, normalizeRichMessage };
+module.exports = { prepareMessage, detectParseMode, normalizeRichMessage, telegramEntitiesToHtml };
