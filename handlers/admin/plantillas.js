@@ -92,7 +92,7 @@ function register(bot) {
     await ctx.answerCbQuery();
   });
 
-  bot.action(/^template_assign_(.+)$/, async ctx => {
+  bot.action(/^template_assign_(tpl_\d+)$/, async ctx => {
     if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
     if (!db) return ctx.answerCbQuery('Firebase no disponible', { show_alert: true });
     const templateId = ctx.match[1];
@@ -117,7 +117,7 @@ function register(bot) {
     await ctx.answerCbQuery();
   });
 
-  bot.action(/^template_assign_chat_(tpl_\\d+)_(-?\\d+)$/, async ctx => {
+  bot.action(/^template_assign_chat_(tpl_\d+)_(-?\d+)$/, async ctx => {
     if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
     if (!db) return ctx.answerCbQuery('Firebase no disponible', { show_alert: true });
     const templateId = ctx.match[1];
