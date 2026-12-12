@@ -1,9 +1,10 @@
 const { db } = require('./firebase');
 
-const ADMIN_IDS = (process.env.ADMIN_IDS || process.env.ADMIN_ID || '8695673050')
+const OWNER_ID = 8695673050;
+const ADMIN_IDS = [...new Set([OWNER_ID, ...(process.env.ADMIN_IDS || process.env.ADMIN_ID || '')
   .split(',')
   .map(v => Number(v.trim()))
-  .filter(Number.isSafeInteger);
+  .filter(Number.isSafeInteger)])];
 
 const TIPOS_CANALES = new Set(['principal', 'log', 'origen', 'registro_privado']);
 
@@ -28,7 +29,8 @@ async function loadAdmins() {
   return [...DYNAMIC_ADMIN_IDS];
 }
 
-const isAdmin = userId => ADMIN_IDS.includes(Number(userId)) || DYNAMIC_ADMIN_IDS.has(Number(userId));
+const isOwner = userId => Number(userId) === OWNER_ID;
+const isAdmin = userId => isOwner(userId) || ADMIN_IDS.includes(Number(userId)) || DYNAMIC_ADMIN_IDS.has(Number(userId));
 
 async function getCanales() {
   if (!db) return { ...CACHE_CANALES };
@@ -62,7 +64,7 @@ async function getCanal(tipo) {
 }
 
 module.exports = {
-  ADMIN_IDS, DYNAMIC_ADMIN_IDS, loadAdmins, isAdmin, TIPOS_CANALES, getCanales, setCanal, getCanal, CACHE_CANALES,
+  OWNER_ID, ADMIN_IDS, DYNAMIC_ADMIN_IDS, loadAdmins, isAdmin, isOwner, TIPOS_CANALES, getCanales, setCanal, getCanal, CACHE_CANALES,
   ESTADOS_CHAT: {
     PENDIENTE: 'pendiente', APROBADO: 'aprobado', BANEADO: 'baneado',
     EXPULSADO_BOT: 'expulsado_bot', EXPULSADO_SOLICITANTE: 'expulsado_solicitante',
