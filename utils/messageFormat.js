@@ -92,7 +92,8 @@ function telegramEntitiesToHtml(text, entities = []) {
   }
   return output + escapeHtml(source.slice(cursor));
 }
-\nfunction normalizeRichMessage(input) {
+
+function normalizeRichMessage(input) {
   let value = input;
   if (typeof value === 'string') value = safeJson(value);
   if (!value || typeof value !== 'object') return null;
