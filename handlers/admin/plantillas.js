@@ -156,7 +156,7 @@ function register(bot) {
       vistas: 1250, estrellas: 4.5, etiquetas: ['VIP', 'Amigos', '18+']
     };
     const text = reemplazarVariablesPlantilla(snap.data()?.contenido || '', sample);
-    await ctx.reply(text || 'Plantilla vacía.', { parse_mode: 'HTML' });
+    await ctx.reply(text || 'Plantilla vacía.');
     await ctx.answerCbQuery('Vista previa enviada');
   });
 
