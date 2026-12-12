@@ -98,14 +98,14 @@ function instalarMotorFormatoTelegram(telegram) {
     };
   };
   wrapText('sendMessage', 1, 2);
-  wrapText('editMessageText', 0, 1);
+  wrapText('editMessageText', 3, 4);
   wrapText('sendPhoto', 2, 2, true);
   wrapText('sendVideo', 2, 2, true);
   wrapText('sendAnimation', 2, 2, true);
   wrapText('sendDocument', 2, 2, true);
   wrapText('sendAudio', 2, 2, true);
   wrapText('sendVoice', 2, 2, true);
-  wrapText('editMessageCaption', 0, 1, true);
+  wrapText('editMessageCaption', 3, 4, true);
   const originalMedia = telegram.editMessageMedia.bind(telegram);
   telegram.editMessageMedia = (media, ...args) => {
     if (media?.caption) {
