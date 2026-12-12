@@ -31,6 +31,13 @@ function escaparVariable(value) {
   }[ch]));
 }
 
+function escaparMarkdown(value) {
+  return String(value ?? '').replace(/([_*\x60\[])/g, '\\$1');
+}
+function escaparMarkdownV2(value) {
+  return String(value ?? '').replace(/([_*\[\]()~\x60>#+\-=|{}.!\\])/g, '\\$1');
+}
+
 function valorEstrellas(chat) {
   const value = chat.estrellas ?? chat.rating ?? chat.valoracion;
   if (value === undefined || value === null || value === '') return '☆☆☆☆☆';
@@ -56,9 +63,15 @@ function reemplazarVariablesPlantilla(plantilla, chat = {}) {
     etiquetas
   };
   const source = String(plantilla || '');
-  const html = detectParseMode(source) === 'HTML';
+  const mode = detectParseMode(source);
   return source.replace(/\{(emojiCat|categoria|nombre|descripcion|vistas|estrellas|etiquetas)\}/g,
-    (_, key) => html ? escaparVariable(values[key]) : String(values[key] ?? ''));
+    (_, key) => mode === 'HTML'
+      ? escaparVariable(values[key])
+      : mode === 'MarkdownV2'
+        ? escaparMarkdownV2(values[key])
+        : mode === 'Markdown'
+          ? escaparMarkdown(values[key])
+          : String(values[key] ?? ''));
 }
 
 async function crearTextoPublicacionChat(chat) {
