@@ -18,7 +18,9 @@ async function getPlantillaPublicacionParaChat(chat = {}) {
   const individualId = chat.plantillaId || chat.templateId || chat.plantillaPublicacionId;
   if (individualId) {
     const individual = await db.collection('plantillas').doc(String(individualId)).get();
-    if (individual.exists && individual.data()?.activa !== false) {
+    // La asignación explícita a un chat tiene prioridad aunque la plantilla
+    // no esté marcada como activa globalmente.
+    if (individual.exists) {
       return { id: individual.id, ...(individual.data() || {}) };
     }
   }
