@@ -118,13 +118,13 @@ function setupUserHandler(bot) {
       const caption = await crearTextoPublicacionChat(chat);
       const foto = prepararFotoTelegram(chat.foto);
       const rows = [[
-        Markup.button.callback('1⭐', 'chat_rate_' + chat.id + '_1', { style: 'danger' }),
-        Markup.button.callback('2⭐', 'chat_rate_' + chat.id + '_2', { style: 'danger' }),
-        Markup.button.callback('3⭐', 'chat_rate_' + chat.id + '_3', { style: 'success' }),
-        Markup.button.callback('4⭐', 'chat_rate_' + chat.id + '_4', { style: 'success' }),
-        Markup.button.callback('5⭐', 'chat_rate_' + chat.id + '_5', { style: 'success' })
+        { text: '1⭐', callback_data: 'chat_rate_' + chat.id + '_1', style: 'danger' },
+        { text: '2⭐', callback_data: 'chat_rate_' + chat.id + '_2', style: 'danger' },
+        { text: '3⭐', callback_data: 'chat_rate_' + chat.id + '_3', style: 'success' },
+        { text: '4⭐', callback_data: 'chat_rate_' + chat.id + '_4', style: 'success' },
+        { text: '5⭐', callback_data: 'chat_rate_' + chat.id + '_5', style: 'success' }
       ]];
-      if (chat.link) rows.push([Markup.button.url('⚡ 𝙐𝙉𝙀𝙏𝙀 𝘼𝙌𝙐𝙄 ⚡', String(chat.link), { style: 'primary' })]);
+      if (chat.link) rows.push([{ text: '⚡ 𝙐𝙉𝙀𝙏𝙀 𝘼𝙌𝙐𝙄 ⚡', url: String(chat.link), style: 'primary' }]);
       rows.push([Markup.button.callback(ownChat ? '⬅️ VOLVER A MIS CHATS' : '⬅️ VOLVER A CATEGORÍAS', ownChat ? 'mis_chats' : 'ver_categorias_user', { style: 'danger' })]);
       rows.push([Markup.button.callback('🏠 INICIO', 'user_home', { style: 'danger' })]);
       const keyboard = Markup.inlineKeyboard(rows);
