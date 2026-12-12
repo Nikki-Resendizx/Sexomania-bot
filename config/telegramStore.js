@@ -12,7 +12,9 @@ const STORE_TOPICS = [
   { key: 'canales', name: '📢 CANALES', icon_color: 7322096 },
   { key: 'configuracion', name: '⚙️ CONFIGURACIÓN', icon_color: 9367192 },
   { key: 'cache', name: '🧹 CACHÉ', icon_color: 16766590 },
-  { key: 'notificaciones', name: '🔔 NOTIFICACIONES', icon_color: 7322096 }
+  { key: 'inicio_webapp', name: '🟢 INICIO DE LA WEBAPP', icon_color: 9367192 },
+  { key: 'inicio_bot', name: '🟢 INICIO DEL BOT', icon_color: 7322096 },
+  { key: 'soporte', name: '⚠️ SOLICITUD DE AYUDA DEL SOPORTE', icon_color: 16749490 }
 ];
 
 let cache = null;
@@ -23,7 +25,8 @@ async function loadMapping() {
 
   try {
     const snap = await db.collection('config').doc('telegramStore').get();
-    cache = snap.exists && snap.data().topics ? { ...snap.data().topics } : {};
+    const data = snap.exists ? snap.data() : {};
+    cache = data.groupId && Number(data.groupId) !== STORE_GROUP_ID ? {} : (data.topics ? { ...data.topics } : {});
   } catch (error) {
     console.error('❌ Error leyendo configuración del Telegram Store:', error.message);
     cache = {};
@@ -44,7 +47,15 @@ async function saveMapping(topics) {
   }, { merge: true });
 }
 
+let ensurePromise = null;
+
 async function ensureStoreTopics(bot) {
+  if (ensurePromise) return ensurePromise;
+  ensurePromise = ensureStoreTopicsInternal(bot);
+  try { return await ensurePromise; } finally { ensurePromise = null; }
+}
+
+async function ensureStoreTopicsInternal(bot) {
   if (!db) throw new Error('Firestore no está disponible; se omite la creación de Topics para evitar duplicados no persistidos.');
   if (!Number.isSafeInteger(STORE_GROUP_ID)) {
     throw new Error('STORE_GROUP_ID inválido.');
@@ -65,29 +76,34 @@ async function ensureStoreTopics(bot) {
 
   const mapping = await loadMapping();
   let changed = false;
+  const createdTopics = [];
+  const existingTopics = [];
+  const errors = [];
 
   for (const topic of STORE_TOPICS) {
     const existingId = Number(mapping[topic.key]);
 
-    if (Number.isSafeInteger(existingId)) continue;
-
-    const created = await bot.telegram.createForumTopic(
-      STORE_GROUP_ID,
-      topic.name,
-      topic.icon_color
-    );
-
-    mapping[topic.key] = created.message_thread_id;
-    changed = true;
-    await saveMapping(mapping);
-
-    console.log(`🧵 Topic creado: ${topic.name} (${created.message_thread_id})`);
+    if (Number.isSafeInteger(existingId) && existingId > 0) {
+      existingTopics.push({ key: topic.key, name: topic.name, threadId: existingId });
+      continue;
+    }
+    try {
+      const created = await bot.telegram.createForumTopic(STORE_GROUP_ID, topic.name, topic.icon_color);
+      mapping[topic.key] = created.message_thread_id;
+      changed = true;
+      await saveMapping(mapping);
+      createdTopics.push({ key: topic.key, name: topic.name, threadId: created.message_thread_id });
+      console.log('🧵 Topic creado: ' + topic.name + ' (' + created.message_thread_id + ')');
+    } catch (error) {
+      errors.push({ key: topic.key, name: topic.name, message: error.message });
+      console.error('❌ No se pudo crear el tema ' + topic.name + ':', error.message);
+    }
   }
 
   if (changed) await saveMapping(mapping);
 
   console.log('✅ Telegram Store conectado: ' + STORE_GROUP_ID);
-  return { groupId: STORE_GROUP_ID, topics: mapping };
+  return { groupId: STORE_GROUP_ID, topics: mapping, createdTopics, existingTopics, errors };
 }
 
 async function getStoreTopic(key) {
