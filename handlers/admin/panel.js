@@ -256,7 +256,7 @@ function register(bot) {
     if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
     ctx.session = ctx.session || {};
     ctx.session.adminWelcomeText = true;
-    await ctx.reply('📝 Envía el nuevo texto de bienvenida. Puedes usar HTML de Telegram y {nombre} para insertar el nombre del usuario.\n\n/cancel para cancelar.');
+    await ctx.reply('📝 Envía el nuevo texto de bienvenida. Puedes usar HTML, Markdown, MarkdownV2 o RichMessage (JSON). Usa {nombre} para insertar el nombre del usuario.\n\n/cancel para cancelar.');
     await ctx.answerCbQuery();
   });
 
