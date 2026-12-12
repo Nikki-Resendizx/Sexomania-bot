@@ -55,6 +55,7 @@ function register(bot) {
     const rows = [
       [Markup.button.callback(activa ? '🟢 PLANTILLA ACTIVA' : '✅ ACTIVAR', 'template_activate_' + snap.id, { style: 'success' })],
       [Markup.button.callback('✏️ EDITAR CONTENIDO', 'template_edit_' + snap.id)],
+      [Markup.button.callback('🔗 ASIGNAR A UN CHAT', 'template_assign_' + snap.id)],
       [Markup.button.callback('👁️ VISTA PREVIA', 'template_preview_' + snap.id)],
       [Markup.button.callback('🗑️ ELIMINAR', 'template_delete_' + snap.id, { style: 'danger' })],
       [Markup.button.callback('⬅️ PLANTILLAS', 'admin_templates_manage')]
@@ -91,6 +92,60 @@ function register(bot) {
     await ctx.answerCbQuery();
   });
 
+  bot.action(/^template_assign_(.+)$/, async ctx => {
+    if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
+    if (!db) return ctx.answerCbQuery('Firebase no disponible', { show_alert: true });
+    const templateId = ctx.match[1];
+    const template = await db.collection('plantillas').doc(templateId).get();
+    if (!template.exists) return ctx.answerCbQuery('Plantilla no encontrada', { show_alert: true });
+
+    const chats = await db.collection('chats').limit(50).get();
+    const rows = chats.docs.map(doc => {
+      const chat = doc.data() || {};
+      const assigned = chat.plantillaId === templateId;
+      return [Markup.button.callback(
+        (assigned ? '🟢 ' : '▫️ ') + String(chat.nombre || doc.id).slice(0, 38),
+        'template_assign_chat_' + templateId + '_' + doc.id
+      )];
+    });
+    rows.push([Markup.button.callback('⬅️ VOLVER A PLANTILLA', 'template_open_' + templateId)]);
+    await ctx.editMessageText(
+      '🔗 ASIGNAR PLANTILLA: ' + String(template.data()?.nombre || templateId) +
+      '\n\nSelecciona el chat. La asignación se guardará en ese registro y tendrá prioridad sobre la plantilla general.\n🟢 = ya asignada.',
+      Markup.inlineKeyboard(rows)
+    );
+    await ctx.answerCbQuery();
+  });
+
+  bot.action(/^template_assign_chat_(tpl_\\d+)_(-?\\d+)$/, async ctx => {
+    if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
+    if (!db) return ctx.answerCbQuery('Firebase no disponible', { show_alert: true });
+    const templateId = ctx.match[1];
+    const chatId = ctx.match[2];
+    const [template, chat] = await Promise.all([
+      db.collection('plantillas').doc(templateId).get(),
+      db.collection('chats').doc(chatId).get()
+    ]);
+    if (!template.exists) return ctx.answerCbQuery('Plantilla no encontrada', { show_alert: true });
+    if (!chat.exists) return ctx.answerCbQuery('Chat no encontrado', { show_alert: true });
+    await db.collection('chats').doc(chatId).set({
+      plantillaId: templateId,
+      actualizado: new Date()
+    }, { merge: true });
+    await ctx.answerCbQuery('✅ Plantilla guardada para este chat');
+    const rows = [
+      [Markup.button.callback('🔗 ASIGNAR A OTRO CHAT', 'template_assign_' + templateId)],
+      [Markup.button.callback('⬅️ VOLVER A PLANTILLA', 'template_open_' + templateId)]
+    ];
+    await ctx.editMessageText(
+      '✅ PLANTILLA ASIGNADA\n\n' +
+      String(chat.data()?.nombre || chatId) + '\n' +
+      'Plantilla: ' + String(template.data()?.nombre || templateId) +
+      '\n\nAl abrir este chat desde CATEGORÍAS o MIS CHATS se utilizará esta plantilla.',
+      Markup.inlineKeyboard(rows)
+    );
+  });
+
   bot.action(/^template_preview_(.+)$/, async ctx => {
     if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
     const snap = await db.collection('plantillas').doc(ctx.match[1]).get();
@@ -120,34 +175,64 @@ function register(bot) {
   });
 
   bot.on('message', async (ctx, next) => {
-    if (!guard(ctx) || !ctx.session || !db || !ctx.message?.text) return next();
-    const text = ctx.message.text.trim();
-    if (!text || text.startsWith('/')) return next();
+    if (!guard(ctx) || !ctx.session || !db || !ctx.message) return next();
+
+    // Acepta mensajes de texto y captions de fotos/videos reenviados.
+    // Se guarda el contenido textual; la foto del chat se toma del registro del chat.
+    const rawContent = typeof ctx.message.text === 'string'
+      ? ctx.message.text
+      : (typeof ctx.message.caption === 'string' ? ctx.message.caption : '');
+    const text = rawContent.trim();
 
     if (ctx.session.templateCreate?.step === 'name') {
+      if (!text || text.startsWith('/')) return next();
       ctx.session.templateCreate.name = text.slice(0, 80);
       ctx.session.templateCreate.step = 'content';
-      return ctx.reply('📝 Ahora envía el contenido completo de la plantilla.\n\nPuedes usar HTML de Telegram y estas variables:\n' + VARIABLES);
+      return ctx.reply('📝 Ahora envía el contenido de la plantilla como texto o como caption de una foto/video.\n\nPuedes usar HTML de Telegram y estas variables:\n' + VARIABLES);
     }
+
     if (ctx.session.templateCreate?.step === 'content') {
+      if (!text || text.startsWith('/')) {
+        return ctx.reply('⚠️ No detecté texto de plantilla. Envía un mensaje de texto o una foto/video con caption.');
+      }
       const flow = ctx.session.templateCreate;
       const id = 'tpl_' + Date.now();
-      await db.collection('plantillas').doc(id).set({
-        nombre: flow.name, contenido: text, activa: false,
-        creadoPor: ctx.from.id, creadoAt: new Date(), actualizadoAt: new Date()
-      });
-      ctx.session.templateCreate = null;
-      return ctx.reply('✅ Plantilla guardada. Para usarla, entra a PLANTILLAS y pulsa ACTIVAR.', menu([
-        [Markup.button.callback('📝 ABRIR PLANTILLAS', 'admin_templates_manage')]
-      ]));
+      try {
+        await db.collection('plantillas').doc(id).set({
+          nombre: flow.name,
+          contenido: text,
+          activa: false,
+          creadoPor: ctx.from.id,
+          creadoAt: new Date(),
+          actualizadoAt: new Date(),
+          origen: ctx.message.caption ? 'caption' : 'texto'
+        });
+        ctx.session.templateCreate = null;
+        return ctx.reply('✅ Plantilla guardada correctamente en Firebase. Puedes activarla o asignarla a un chat desde PLANTILLAS.', menu([
+          [Markup.button.callback('📝 ABRIR PLANTILLAS', 'admin_templates_manage')]
+        ]));
+      } catch (error) {
+        console.error('❌ Error guardando plantilla:', error);
+        return ctx.reply('❌ No se pudo guardar la plantilla. El proceso sigue abierto; vuelve a enviar el contenido.');
+      }
     }
+
     if (ctx.session.templateEdit) {
+      if (!text || text.startsWith('/')) return next();
       const id = ctx.session.templateEdit;
-      await db.collection('plantillas').doc(id).set({ contenido: text, actualizadoAt: new Date() }, { merge: true });
-      ctx.session.templateEdit = null;
-      return ctx.reply('✅ Contenido de la plantilla actualizado.', menu([
-        [Markup.button.callback('📝 VER PLANTILLAS', 'admin_templates_manage')]
-      ]));
+      try {
+        await db.collection('plantillas').doc(id).set({
+          contenido: text,
+          actualizadoAt: new Date()
+        }, { merge: true });
+        ctx.session.templateEdit = null;
+        return ctx.reply('✅ Contenido de la plantilla actualizado.', menu([
+          [Markup.button.callback('📝 VER PLANTILLAS', 'admin_templates_manage')]
+        ]));
+      } catch (error) {
+        console.error('❌ Error actualizando plantilla:', error);
+        return ctx.reply('❌ No se pudo actualizar la plantilla. Vuelve a enviar el contenido.');
+      }
     }
     return next();
   });
