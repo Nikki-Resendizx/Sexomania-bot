@@ -88,7 +88,7 @@ function register(bot) {
     if (!snap.exists) return ctx.answerCbQuery('Plantilla no encontrada', { show_alert: true });
     ctx.session = ctx.session || {};
     ctx.session.templateEdit = id;
-    await ctx.reply('✏️ Envía el nuevo contenido de la plantilla. Puedes usar formato HTML de Telegram y estas variables:\n' + VARIABLES + '\n\n/cancel para cancelar.');
+    await ctx.reply('✏️ Envía el nuevo contenido de la plantilla. Se detectan HTML, Markdown, MarkdownV2 y RichMessage (JSON). Variables:\n' + VARIABLES + '\n\n/cancel para cancelar.');
     await ctx.answerCbQuery();
   });
 
@@ -188,7 +188,7 @@ function register(bot) {
       if (!text || text.startsWith('/')) return next();
       ctx.session.templateCreate.name = text.slice(0, 80);
       ctx.session.templateCreate.step = 'content';
-      return ctx.reply('📝 Ahora envía el contenido de la plantilla como texto o como caption de una foto/video.\n\nPuedes usar HTML de Telegram y estas variables:\n' + VARIABLES);
+      return ctx.reply('📝 Ahora envía el contenido de la plantilla como texto o como caption de una foto/video.\n\nSe detectan HTML, Markdown, MarkdownV2 y RichMessage (JSON). Variables:\n' + VARIABLES);
     }
 
     if (ctx.session.templateCreate?.step === 'content') {
