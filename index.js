@@ -84,7 +84,7 @@ function instalarMotorFormatoTelegram(telegram) {
       const source = caption ? opts.caption : args[textIndex];
       if (source !== undefined && source !== null) {
         const prepared = prepareMessage(source, opts);
-        if (caption) args[optionsIndex] = { ...prepared.options, caption: prepared.text };
+        if (caption) {\n          const captionOptions = { ...prepared.options, caption: prepared.text };\n          if (captionOptions.entities) { captionOptions.caption_entities = captionOptions.entities; delete captionOptions.entities; }\n          args[optionsIndex] = captionOptions;\n        }
         else {
           args[textIndex] = prepared.text;
           args[optionsIndex] = prepared.options;
@@ -101,7 +101,7 @@ function instalarMotorFormatoTelegram(telegram) {
   wrapText('sendDocument', 2, 2, true);
   wrapText('sendAudio', 2, 2, true);
   wrapText('sendVoice', 2, 2, true);
-  wrapText('editMessageCaption', 0, 1);
+  wrapText('editMessageCaption', 0, 1, true);
   const originalMedia = telegram.editMessageMedia.bind(telegram);
   telegram.editMessageMedia = (media, ...args) => {
     if (media?.caption) {
