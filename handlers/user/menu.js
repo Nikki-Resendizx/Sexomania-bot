@@ -117,8 +117,14 @@ function setupUserHandler(bot) {
 
       const caption = await crearTextoPublicacionChat(chat);
       const foto = prepararFotoTelegram(chat.foto);
-      const rows = [];
-      if (chat.link) rows.push([Markup.button.url('⚡ UNETE AQUI ⚡', String(chat.link))]);
+      const rows = [[
+        Markup.button.callback('1⭐', 'chat_rate_' + chat.id + '_1', { style: 'danger' }),
+        Markup.button.callback('2⭐', 'chat_rate_' + chat.id + '_2', { style: 'danger' }),
+        Markup.button.callback('3⭐', 'chat_rate_' + chat.id + '_3', { style: 'success' }),
+        Markup.button.callback('4⭐', 'chat_rate_' + chat.id + '_4', { style: 'success' }),
+        Markup.button.callback('5⭐', 'chat_rate_' + chat.id + '_5', { style: 'success' })
+      ]];
+      if (chat.link) rows.push([Markup.button.url('⚡ 𝙐𝙉𝙀𝙏𝙀 𝘼𝙌𝙐𝙄 ⚡', String(chat.link), { style: 'primary' })]);
       rows.push([Markup.button.callback(ownChat ? '⬅️ VOLVER A MIS CHATS' : '⬅️ VOLVER A CATEGORÍAS', ownChat ? 'mis_chats' : 'ver_categorias_user', { style: 'danger' })]);
       rows.push([Markup.button.callback('🏠 INICIO', 'user_home', { style: 'danger' })]);
       const keyboard = Markup.inlineKeyboard(rows);
@@ -142,6 +148,29 @@ function setupUserHandler(bot) {
     } catch (error) {
       console.error('❌ Extracción WebApp:', error.message);
       await ctx.answerCbQuery('No pude extraer los datos', { show_alert: true });
+    }
+  });
+
+  bot.action(/^chat_rate_(.+)_([1-5])$/, async ctx => {
+    if (!db) return ctx.answerCbQuery('Valoraciones no disponibles', { show_alert: true });
+    const chatId = String(ctx.match[1]);
+    const score = Number(ctx.match[2]);
+    const userId = Number(ctx.from?.id);
+    try {
+      const chatRef = db.collection('chats').doc(chatId);
+      const chatSnap = await chatRef.get();
+      if (!chatSnap.exists) return ctx.answerCbQuery('Publicación no encontrada', { show_alert: true });
+      const voteRef = db.collection('chat_ratings').doc(chatId + '_' + userId);
+      await voteRef.set({ chatId, userId, score, updatedAt: new Date() }, { merge: true });
+      const votes = await db.collection('chat_ratings').where('chatId', '==', chatId).get();
+      const total = votes.docs.reduce((sum, doc) => sum + Number(doc.data()?.score || 0), 0);
+      const count = votes.size;
+      const average = count ? Math.round((total / count) * 100) / 100 : 0;
+      await chatRef.set({ estrellas: average, ratingCount: count, ratingUpdatedAt: new Date() }, { merge: true });
+      return ctx.answerCbQuery('⭐ Valoración guardada: ' + score + '/5');
+    } catch (error) {
+      console.error('❌ Error guardando valoración:', error.message);
+      return ctx.answerCbQuery('No pude guardar tu valoración', { show_alert: true });
     }
   });
 
