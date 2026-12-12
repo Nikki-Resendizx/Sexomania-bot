@@ -72,6 +72,62 @@ const token = process.env.BOT_TOKEN || process.env.TOKEN_BOT;
 if (!token) throw new Error('❌ Falta BOT_TOKEN/TOKEN_BOT en las variables de entorno.');
 
 const bot = new Telegraf(token);
+const { prepareMessage } = require('./utils/messageFormat');
+
+// Normaliza todos los puntos de salida de texto del bot sin alterar teclados,
+// destinatarios ni opciones multimedia. Las opciones explícitas siguen teniendo prioridad.
+function instalarMotorFormatoTelegram(telegram) {
+  const wrapText = (method, textIndex, optionsIndex, caption = false) => {
+    const original = telegram[method].bind(telegram);
+    telegram[method] = (...args) => {
+      const opts = args[optionsIndex] || {};
+      const source = caption ? opts.caption : args[textIndex];
+      if (source !== undefined && source !== null) {
+        const prepared = prepareMessage(source, opts);
+        if (caption) args[optionsIndex] = { ...prepared.options, caption: prepared.text };
+        else {
+          args[textIndex] = prepared.text;
+          args[optionsIndex] = prepared.options;
+        }
+      }
+      return original(...args);
+    };
+  };
+  wrapText('sendMessage', 1, 2);
+  wrapText('editMessageText', 0, 1);
+  wrapText('sendPhoto', 2, 2, true);
+  wrapText('sendVideo', 2, 2, true);
+  wrapText('sendAnimation', 2, 2, true);
+  wrapText('sendDocument', 2, 2, true);
+  wrapText('sendAudio', 2, 2, true);
+  wrapText('sendVoice', 2, 2, true);
+  wrapText('editMessageCaption', 0, 1);
+  const originalMedia = telegram.editMessageMedia.bind(telegram);
+  telegram.editMessageMedia = (media, ...args) => {
+    if (media?.caption) {
+      const prepared = prepareMessage(media.caption, media);
+      media = { ...prepared.options, ...media, caption: prepared.text };
+      delete media.parse_mode;
+      if (prepared.options.parse_mode) media.parse_mode = prepared.options.parse_mode;
+      if (prepared.options.entities) media.caption_entities = prepared.options.entities;
+    }
+    return originalMedia(media, ...args);
+  };
+  const originalGroup = telegram.sendMediaGroup.bind(telegram);
+  telegram.sendMediaGroup = (chatId, media, ...args) => {
+    const normalized = Array.isArray(media) ? media.map(item => {
+      if (!item?.caption) return item;
+      const prepared = prepareMessage(item.caption, item);
+      const result = { ...item, caption: prepared.text };
+      if (prepared.options.parse_mode) result.parse_mode = prepared.options.parse_mode;
+      else delete result.parse_mode;
+      if (prepared.options.entities) result.caption_entities = prepared.options.entities;
+      return result;
+    }) : media;
+    return originalGroup(chatId, normalized, ...args);
+  };
+}
+instalarMotorFormatoTelegram(bot.telegram);
 bot.use(session());
 
 const userLastMessage = new Map();
@@ -219,17 +275,17 @@ bot.start(async ctx => {
       if (chat.link) rows.push([{ text: '⚡ 𝙐𝙉𝙀𝙏𝙀 𝘼𝙌𝙐𝙄 ⚡', url: String(chat.link), style: 'primary' }]);
       const caption = await crearTextoPublicacionChat(chat);
       const foto = prepararFotoTelegram(chat.foto);
-      if (foto && caption.length <= 900) return ctx.replyWithPhoto(foto, { caption, parse_mode: 'HTML', reply_markup: { inline_keyboard: rows } });
+      if (foto && caption.length <= 900) return ctx.replyWithPhoto(foto, { caption, reply_markup: { inline_keyboard: rows } });
       if (foto) await ctx.replyWithPhoto(foto);
-      return ctx.reply(caption, { parse_mode: 'HTML', reply_markup: { inline_keyboard: rows } });
+      return ctx.reply(caption, { reply_markup: { inline_keyboard: rows } });
     }
     await registrarUsuario(ctx);
     const nombre = ctx.from.first_name || 'bebé';
     const foto = await getFotoBienvenida();
     const keyboard = getWelcomeKeyboard();
     const caption = await getWelcomeText(nombre, ctx.from.id);
-    if (foto) await ctx.replyWithPhoto(foto, { caption, parse_mode: 'HTML', ...keyboard });
-    else await ctx.reply(caption, { parse_mode: 'HTML', reply_markup: keyboard.reply_markup });
+    if (foto) await ctx.replyWithPhoto(foto, { caption, ...keyboard });
+    else await ctx.reply(caption, { reply_markup: keyboard.reply_markup });
   } catch (e) {
     console.error('❌ Error en /start:', e);
     await ctx.reply('🔥 Bienvenid@ a SEXOMANIA.');
@@ -251,7 +307,7 @@ bot.action('start_menu', async ctx => {
   const keyboard = getWelcomeKeyboard();
   const caption = await getWelcomeText(nombre, ctx.from?.id);
   try {
-    if (foto) await ctx.editMessageMedia({ type: 'photo', media: foto, caption, parse_mode: 'HTML' }, keyboard);
+    if (foto) await ctx.editMessageMedia({ type: 'photo', media: foto, caption }, keyboard);
     else await ctx.editMessageText(caption, { parse_mode: 'HTML', reply_markup: keyboard.reply_markup });
   } catch {
     try { await ctx.reply(caption, { parse_mode: 'HTML', reply_markup: keyboard.reply_markup }); } catch {}
