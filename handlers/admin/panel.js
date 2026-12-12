@@ -274,7 +274,7 @@ function register(bot) {
       const value = ctx.message.text.trim();
       if (!value || value.startsWith('/')) return next();
       await db.collection('config').doc('bot').set({ welcomeText: value }, { merge: true });
-      try { await sendToStore(ctx.telegram, 'bienvenida', '📝 <b>TEXTO DE BIENVENIDA ACTUALIZADO</b>\n\n' + value, { parse_mode: 'HTML' }); } catch (e) { console.error('❌ Store bienvenida texto:', e.message); }
+      try { await sendToStore(ctx.telegram, 'bienvenida', '📝 <b>TEXTO DE BIENVENIDA ACTUALIZADO</b>\n\n' + value); } catch (e) { console.error('❌ Store bienvenida texto:', e.message); }
       ctx.session.adminWelcomeText = null;
       return ctx.reply('✅ Texto de bienvenida actualizado.');
     }
