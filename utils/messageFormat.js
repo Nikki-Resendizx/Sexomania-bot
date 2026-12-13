@@ -178,7 +178,9 @@ function prepareMessage(input, options = {}) {
     result.entities = rich.entities;
     delete result.parse_mode;
   } else if (result.templateFormat) {
-    const mode = parseModeForFormat(result.templateFormat, text);
+    const mode = resolveTemplateFormat(result.templateFormat, String(input ?? '')) === 'RICH_MESSAGE'
+      ? (rich?.parse_mode || parseModeForFormat(result.templateFormat, text))
+      : parseModeForFormat(result.templateFormat, text);
     delete result.templateFormat;
     if (mode) result.parse_mode = mode;
     else delete result.parse_mode;
