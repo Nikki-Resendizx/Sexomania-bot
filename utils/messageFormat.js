@@ -112,6 +112,8 @@ function normalizeRichMessage(input) {
   if (typeof value === 'string') value = safeJson(value);
   if (!value || typeof value !== 'object') return null;
   if (Array.isArray(value.blocks)) return { text: richBlocksToHtml(value.blocks), parse_mode: 'HTML' };
+  if (typeof value.html === 'string') return { text: value.html, parse_mode: 'HTML' };
+  if (typeof value.markdown === 'string') return { text: value.markdown, parse_mode: 'Markdown' };
   const text = value.text ?? value.message ?? value.content;
   if (typeof text !== 'string') return null;
   const result = { text };
@@ -119,12 +121,49 @@ function normalizeRichMessage(input) {
   if (value.parse_mode || value.parseMode) result.parse_mode = value.parse_mode || value.parseMode;
   return result;
 }
+const TEMPLATE_FORMATS = ['AUTO', 'HTML', 'MARKDOWN', 'MARKDOWNV2', 'OFF', 'RICH_MESSAGE'];
+
+function normalizeTemplateFormat(format) {
+  const value = String(format ?? 'AUTO').toUpperCase();
+  return TEMPLATE_FORMATS.includes(value) ? value : 'AUTO';
+}
+
+// Mismo criterio que Canales-Bot-Serverless: el formato elegido manda y
+// AUTO detecta RichMessage JSON, HTML, MarkdownV2 escapado o Markdown.
+function resolveTemplateFormat(format, body = '') {
+  const selected = normalizeTemplateFormat(format);
+  if (selected !== 'AUTO') return selected;
+  const source = decodeEscapedTelegramHtml(String(body ?? ''));
+  const rich = safeJson(source);
+  if (rich && typeof rich === 'object' && !Array.isArray(rich) &&
+      (typeof rich.html === 'string' || typeof rich.markdown === 'string' || Array.isArray(rich.blocks))) {
+    return 'RICH_MESSAGE';
+  }
+  if (HTML_TAG.test(source)) return 'HTML';
+  if (source.includes('\\_') || source.includes('\\.') || source.includes('\\!') || source.includes('\\-')) return 'MARKDOWNV2';
+  if (MARKDOWN.test(source)) return 'MARKDOWN';
+  return 'OFF';
+}
+
+function parseModeForFormat(format, body = '') {
+  const resolved = resolveTemplateFormat(format, body);
+  if (resolved === 'HTML') return 'HTML';
+  if (resolved === 'MARKDOWN') return 'Markdown';
+  if (resolved === 'MARKDOWNV2') return 'MarkdownV2';
+  return undefined;
+}
+
 function detectParseMode(text, explicitMode) {
   const value = String(text ?? '');
-  // Un texto mixto con etiquetas HTML reales debe ir como HTML aunque traiga
-  // marcador o modo Markdown; si no, Telegram muestra <b> y &amp; literales.
+  // Un formato elegido explícitamente manda, igual que en Canales.
+  if (explicitMode) {
+    const mode = String(explicitMode);
+    if (/^(off|rich_message)$/i.test(mode)) return undefined;
+    return mode;
+  }
+  // Sin elección, un texto mixto con etiquetas HTML reales va como HTML
+  // aunque traiga marcador Markdown; si no, se ven <b> y &amp; literales.
   if (HTML_TAG.test(value)) return 'HTML';
-  if (explicitMode) return explicitMode;
   if (/^\[\[(?:HTML|TELEGRAM_HTML)\]\]/i.test(value)) return 'HTML';
   if (/^\[\[MARKDOWNV2\]\]/i.test(value)) return 'MarkdownV2';
   if (/^\[\[MARKDOWN\]\]/i.test(value)) return 'Markdown';
@@ -138,6 +177,11 @@ function prepareMessage(input, options = {}) {
   if (rich?.entities) {
     result.entities = rich.entities;
     delete result.parse_mode;
+  } else if (result.templateFormat) {
+    const mode = parseModeForFormat(result.templateFormat, text);
+    delete result.templateFormat;
+    if (mode) result.parse_mode = mode;
+    else delete result.parse_mode;
   } else {
     const mode = detectParseMode(text, rich?.parse_mode || result.parse_mode);
     if (mode) result.parse_mode = mode;
@@ -146,4 +190,4 @@ function prepareMessage(input, options = {}) {
   text = text.replace(/^\[\[(?:HTML|TELEGRAM_HTML|MARKDOWNV2|MARKDOWN)\]\]\s*/i, '');
   return { text, options: result };
 }
-module.exports = { prepareMessage, detectParseMode, normalizeRichMessage, telegramEntitiesToHtml };
+module.exports = { prepareMessage, detectParseMode, normalizeRichMessage, telegramEntitiesToHtml, TEMPLATE_FORMATS, normalizeTemplateFormat, resolveTemplateFormat, parseModeForFormat };
