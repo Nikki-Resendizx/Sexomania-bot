@@ -354,7 +354,7 @@ bot.start(async ctx => {
     if (match) {
       const { getWebAppChat } = require('./config/webappData');
       const { prepararFotoTelegram } = require('./utils/webappExtractor');
-      const { crearTextoPublicacionChat } = require('./config/plantillas');
+      const { crearPublicacionChat } = require('./config/plantillas');
       try { await sendToStore(ctx.telegram, 'inicio_webapp', '🟢 <b>INICIO DE LA WEBAPP</b>\n\n👤 Usuario: <code>' + ctx.from.id + '</code>\n🔗 Publicación: <code>' + escapeHtml(match[1]) + '</code>', { parse_mode: 'HTML' }); } catch (logError) { console.error('❌ Registro de inicio WebApp:', logError.message); }
       const chat = await getWebAppChat(match[1]);
       if (!chat || chat.activo === false) return ctx.reply('❌ Esta publicación ya no está disponible.');
@@ -366,11 +366,12 @@ bot.start(async ctx => {
         { text: '5⭐', callback_data: 'chat_rate_' + chat.id + '_5', style: 'success' }
       ]];
       if (chat.link) rows.push([{ text: '⚡ 𝙐𝙉𝙀𝙏𝙀 𝘼𝙌𝙐𝙄 ⚡', url: String(chat.link), style: 'primary' }]);
-      const caption = await crearTextoPublicacionChat(chat);
+      const publicacion = await crearPublicacionChat(chat);
+      const caption = publicacion.text;
       const foto = prepararFotoTelegram(chat.foto);
-      if (foto && caption.length <= 900) return ctx.replyWithPhoto(foto, { caption, reply_markup: { inline_keyboard: rows } });
+      if (foto && caption.length <= 900) return ctx.replyWithPhoto(foto, { caption, templateFormat: publicacion.formato, reply_markup: { inline_keyboard: rows } });
       if (foto) await ctx.replyWithPhoto(foto);
-      return ctx.reply(caption, { reply_markup: { inline_keyboard: rows } });
+      return ctx.reply(caption, { templateFormat: publicacion.formato, reply_markup: { inline_keyboard: rows } });
     }
     await registrarUsuario(ctx);
     try { await sendToStore(ctx.telegram, 'inicio_bot', '🟢 <b>INICIO DEL BOT</b>\n\n👤 Usuario: <code>' + ctx.from.id + '</code>\n📛 Nombre: ' + escapeHtml([ctx.from.first_name, ctx.from.last_name].filter(Boolean).join(' ') || 'Sin nombre') + '\n🔗 Username: ' + escapeHtml(ctx.from.username ? '@' + ctx.from.username : 'Sin username'), { parse_mode: 'HTML' }); } catch (logError) { console.error('❌ Registro de inicio del bot:', logError.message); }

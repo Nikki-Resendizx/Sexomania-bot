@@ -7,7 +7,7 @@ const { getCategorias } = require('../../config/categorias');
 const { getCategoryByLabel } = require('../../config/catalogoCategorias');
 const { getMenuInline } = require('../../utils/keyboards');
 const { prepararFotoTelegram } = require('../../utils/webappExtractor');
-const { crearTextoPublicacionChat } = require('../../config/plantillas');
+const { crearPublicacionChat } = require('../../config/plantillas');
 
 function guardUser(ctx) {
   return Boolean(ctx.from?.id);
@@ -115,7 +115,8 @@ function setupUserHandler(bot) {
         return ctx.answerCbQuery('Este chat no pertenece a tu cuenta', { show_alert: true });
       }
 
-      const caption = await crearTextoPublicacionChat(chat);
+      const publicacion = await crearPublicacionChat(chat);
+      const caption = publicacion.text;
       const foto = prepararFotoTelegram(chat.foto);
       const rows = [[
         { text: '1⭐', callback_data: 'chat_rate_' + chat.id + '_1', style: 'danger' },
@@ -135,15 +136,15 @@ function setupUserHandler(bot) {
         // Telegram limita a 1024 caracteres el caption de una foto.
         // Si la plantilla supera ese límite, se envía la foto y después el texto completo.
         if (caption.length <= 900) {
-          await ctx.replyWithPhoto(foto, { caption, ...keyboard });
+          await ctx.replyWithPhoto(foto, { caption, templateFormat: publicacion.formato, ...keyboard });
         } else {
           await ctx.replyWithPhoto(foto);
-          await ctx.reply(caption, { ...keyboard });
+          await ctx.reply(caption, { templateFormat: publicacion.formato, ...keyboard });
         }
         return ctx.answerCbQuery('📸 Foto y plantilla de publicación enviadas');
       }
 
-      await ctx.reply(caption, { parse_mode: 'HTML', ...keyboard });
+      await ctx.reply(caption, { templateFormat: publicacion.formato, ...keyboard });
       await ctx.answerCbQuery('Datos extraídos de la WebApp');
     } catch (error) {
       console.error('❌ Extracción WebApp:', error.message);

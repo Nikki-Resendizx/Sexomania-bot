@@ -1,5 +1,5 @@
 const { db } = require('./firebase');
-const { detectParseMode } = require('../utils/messageFormat');
+const { resolveTemplateFormat, parseModeForFormat } = require('../utils/messageFormat');
 
 async function getPlantillaPublicacionActiva() {
   if (!db) return null;
@@ -51,7 +51,7 @@ function valorEstrellas(chat) {
   return String(value);
 }
 
-function reemplazarVariablesPlantilla(plantilla, chat = {}) {
+function reemplazarVariablesPlantilla(plantilla, chat = {}, formato = 'AUTO') {
   const etiquetas = Array.isArray(chat.etiquetas)
     ? chat.etiquetas.join(' · ')
     : (chat.etiquetas || chat.tags || '');
@@ -65,27 +65,55 @@ function reemplazarVariablesPlantilla(plantilla, chat = {}) {
     etiquetas
   };
   const source = String(plantilla || '');
-  const mode = detectParseMode(source);
-  return source.replace(/\{(emojiCat|categoria|nombre|descripcion|vistas|estrellas|etiquetas)\}/g,
-    (_, key) => mode === 'HTML'
-      ? escaparVariable(values[key])
-      : mode === 'MarkdownV2'
-        ? escaparMarkdownV2(values[key])
-        : mode === 'Markdown'
-          ? escaparMarkdown(values[key])
-          : String(values[key] ?? ''));
+  const resolved = resolveTemplateFormat(formato, source);
+  const escapeFor = (value, mode) => mode === 'HTML'
+    ? escaparVariable(value)
+    : mode === 'MARKDOWNV2'
+      ? escaparMarkdownV2(value)
+      : mode === 'MARKDOWN'
+        ? escaparMarkdown(value)
+        : String(value ?? '');
+  const replaceIn = (text, mode) => String(text).replace(
+    /\{(emojiCat|categoria|nombre|descripcion|vistas|estrellas|etiquetas)\}/g,
+    (_, key) => escapeFor(values[key], mode));
+  if (resolved === 'RICH_MESSAGE') {
+    try {
+      const rich = JSON.parse(source);
+      const walk = (value, key) => {
+        if (typeof value === 'string') {
+          return replaceIn(value, key === 'html' ? 'HTML' : key === 'markdown' ? 'MARKDOWN' : 'OFF');
+        }
+        if (Array.isArray(value)) return value.map(item => walk(item, key));
+        if (value && typeof value === 'object') {
+          return Object.fromEntries(Object.entries(value).map(([k, item]) => [k, walk(item, k)]));
+        }
+        return value;
+      };
+      return JSON.stringify(walk(rich, ''));
+    } catch {
+      return source;
+    }
+  }
+  return replaceIn(source, resolved);
 }
 
-async function crearTextoPublicacionChat(chat) {
+async function crearPublicacionChat(chat) {
   const activa = await getPlantillaPublicacionParaChat(chat);
   const plantilla = activa?.contenido || activa?.texto ||
     '📌 <b>{nombre}</b>\n\n{emojiCat} <b>{categoria}</b>\n\n📝 {descripcion}\n\n👁️ {vistas} vistas\n⭐ {estrellas}\n🏷️ {etiquetas}';
-  return reemplazarVariablesPlantilla(plantilla, chat);
+  const formato = activa?.formato || activa?.format || 'AUTO';
+  const text = reemplazarVariablesPlantilla(plantilla, chat, formato);
+  return { text, formato, parse_mode: parseModeForFormat(formato, text) };
+}
+
+async function crearTextoPublicacionChat(chat) {
+  return (await crearPublicacionChat(chat)).text;
 }
 
 module.exports = {
   getPlantillaPublicacionActiva,
   getPlantillaPublicacionParaChat,
   reemplazarVariablesPlantilla,
-  crearTextoPublicacionChat
+  crearTextoPublicacionChat,
+  crearPublicacionChat
 };
