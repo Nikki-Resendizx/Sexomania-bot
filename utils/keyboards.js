@@ -13,7 +13,7 @@ function getDetallesChatKeyboard(chatId) {
 
 function getDetallesUsuarioKeyboard(userId, banned = false) {
   return Markup.inlineKeyboard([
-    [Markup.button.callback(banned ? '✅ Desbanear' : '🚫 Banear', `user_ban_${userId}`, { style: banned ? 'success' : 'danger' }),
+    [{text:banned?'✅ Desbanear':'🚫 Banear',callback_data:`user_ban_${userId}`,style:banned?'success':'danger'},
      Markup.button.callback('📺 Chats', `user_chats_${userId}`)],
     [Markup.button.url('💬 Hablar con usuario', `tg://user?id=${userId}`)],
     [Markup.button.callback('⬅️ Volver a usuarios', 'adm_lista_users')]

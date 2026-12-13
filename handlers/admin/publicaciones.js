@@ -9,7 +9,7 @@ function pubRef(id) { return db.collection('publicaciones').doc(String(id)); }
 async function renderCategorias(ctx) {
   const categorias = await getCategorias({ force: true });
   const rows = categorias.map((cat, i) => [Markup.button.callback(String(cat), 'pub_cat_' + i)]);
-  rows.push([Markup.button.callback('➕ NUEVA PUBLICACIÓN', 'pub_nueva', { style: 'success' })]);
+  rows.push([{text:'➕ NUEVA PUBLICACIÓN',callback_data:'pub_nueva',style:'success'}]);
   rows.push([Markup.button.callback('⬅️ VOLVER', 'admin_back')]);
   return ctx.editMessageText('📢 PUBLICACIONES\n\nSelecciona una categoría para ver sus publicaciones:', Markup.inlineKeyboard(rows));
 }
@@ -36,7 +36,7 @@ function setupPublicacionesHandler(bot) {
       lines.push('• ' + titulo);
       rows.push([Markup.button.callback('✏️ ' + titulo, 'pub_edit_' + doc.id)]);
     }
-    rows.push([Markup.button.callback('➕ AGREGAR AQUÍ', 'pub_nueva_cat_' + Number(ctx.match[1]), { style: 'success' })]);
+    rows.push([{text:'➕ AGREGAR AQUÍ',callback_data:'pub_nueva_cat_'+Number(ctx.match[1]),style:'success'}]);
     rows.push([Markup.button.callback('⬅️ CATEGORÍAS', 'admin_publicaciones')]);
     await ctx.editMessageText(lines.join('\n'), Markup.inlineKeyboard(rows)); await ctx.answerCbQuery();
   });
@@ -74,7 +74,7 @@ function setupPublicacionesHandler(bot) {
     ])); await ctx.answerCbQuery();
   });
 
-  bot.action(/^pub_edit_(.+)$/, async ctx => {
+  bot.action(/^pub_edit_(?!content_)(.+)$/, async ctx => {
     if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
     if (!db) return ctx.answerCbQuery('Base de datos no disponible', { show_alert: true });
     const snap = await pubRef(ctx.match[1]).get();
@@ -82,7 +82,7 @@ function setupPublicacionesHandler(bot) {
     const p = snap.data() || {};
     await ctx.editMessageText('📝 PUBLICACIÓN\n\n🆔 ' + ctx.match[1] + '\n📁 ' + (p.categoria || 'Sin categoría') + '\n\n' + String(p.contenido || p.texto || '').slice(0, 3500),
       Markup.inlineKeyboard([
-        [Markup.button.callback('✏️ EDITAR CONTENIDO', 'pub_edit_content_' + ctx.match[1], { style: 'primary' }), Markup.button.callback('🗑️ ELIMINAR', 'pub_del_' + ctx.match[1], { style: 'danger' })],
+        [{text:'✏️ EDITAR CONTENIDO',callback_data:'pub_edit_content_'+ctx.match[1],style:'primary'}, {text:'🗑️ ELIMINAR',callback_data:'pub_del_'+ctx.match[1],style:'danger'}],
         [Markup.button.callback('⬅️ VOLVER', 'admin_publicaciones')]
       ])); await ctx.answerCbQuery();
   });
