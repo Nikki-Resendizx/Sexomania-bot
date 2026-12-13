@@ -178,7 +178,7 @@ function menu(bot) {
   });
 
   bot.on('message', async (ctx, next) => {
-    if (!guard(ctx) || !ctx.session || !ctx.message) return next();
+    if (!guard(ctx) || !ctx.session || !ctx.message || ctx.message.text?.startsWith('/')) return next();
     const create = ctx.session.webappAdminCreate;
     const edit = ctx.session.webappAdminEdit;
 

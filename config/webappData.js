@@ -37,6 +37,7 @@ async function getWebAppChats({ onlyActive = false, section = null, requesterId 
       categoria: data.categoria || resolveCategory(data)?.label || data.seccion || '',
       categoriaId: data.categoriaId || resolveCategory(data)?.id || null,
       link: /^https?:\/\//i.test(String(data.link || data.enlace || '')) ? (data.link || data.enlace) : '',
+    activo: data.activo !== false && data.aprobado !== false && data.pendiente !== true && !['pendiente', 'baneado', 'caido'].includes(data.estado),
       activo: data.activo !== false && data.aprobado !== false && data.pendiente !== true && !['pendiente', 'baneado', 'caido'].includes(data.estado)
     };
   });

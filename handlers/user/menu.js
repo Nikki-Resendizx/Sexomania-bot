@@ -292,7 +292,7 @@ function setupUserHandler(bot) {
   });
 
   bot.on('message', async (ctx, next) => {
-    if (!ctx.session?.userAddChat || !ctx.message) return next();
+    if (!ctx.session?.userAddChat || !ctx.message || ctx.message.text?.startsWith('/')) return next();
 
     let chatId = ctx.message.forward_from_chat?.id || ctx.message.forward_origin?.chat?.id;
     if (!chatId && typeof ctx.message.text === 'string' && /^-100\d+$/.test(ctx.message.text.trim())) {

@@ -75,7 +75,7 @@ function register(bot) {
 
   bot.on('message', async (ctx, next) => {
     const flow = ctx.session?.customCommandFlow;
-    if (!guard(ctx) || !flow || !ctx.message?.text || !db) return next();
+    if (!guard(ctx) || !flow || !ctx.message?.text || ctx.message.text.startsWith('/') || !db) return next();
     const value = ctx.message.text.trim();
     if (!value || value.startsWith('/')) return next();
     if (flow.step === 'name') {

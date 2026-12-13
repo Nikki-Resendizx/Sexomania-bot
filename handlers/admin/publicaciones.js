@@ -106,7 +106,7 @@ function setupPublicacionesHandler(bot) {
   });
 
   bot.on('message', async (ctx, next) => {
-    if (!guard(ctx) || !ctx.session || !ctx.message) return next();
+    if (!guard(ctx) || !ctx.session || !ctx.message || ctx.message.text?.startsWith('/')) return next();
 
     if (ctx.session.publicacionEdit) {
       if (ctx.message.text && ctx.message.text.startsWith('/')) return next();

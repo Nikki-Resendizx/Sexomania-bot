@@ -143,11 +143,11 @@ function register(bot){
   bot.action('super_broadcast',async ctx=>{if(!guard(ctx))return ctx.answerCbQuery('⛔',{show_alert:true});ctx.session=ctx.session||{};ctx.session.superBroadcast=true;await ctx.reply('📣 Envía el mensaje que quieres difundir a los usuarios registrados.\n\nSe respetarán los límites de Telegram. /cancel para cancelar.');await ctx.answerCbQuery();});
 
   bot.on('message',async(ctx,next)=>{
-    if(!guard(ctx)||!ctx.session||!ctx.message)return next();
+    if(!guard(ctx)||!ctx.session||!ctx.message||ctx.message.text?.startsWith('/'))return next();
     if(ctx.session.superAdminAction && ctx.message.text){
       const id=Number(ctx.message.text.trim());if(!Number.isSafeInteger(id))return ctx.reply('❌ ID inválido.');
       const snap=db?await db.collection('config').doc('admins').get():null;let ids=[...new Set([...ADMIN_IDS,...((snap?.exists?snap.data()?.ids:[])||[]).map(Number)])];
-      if(ctx.session.superAdminAction==='add'){if(!ids.includes(id))ids.push(id);}else{ids=ids.filter(x=>x!==id);if(ADMIN_IDS.includes(id))return ctx.reply('❌ Un ADMIN_ID del entorno no puede eliminarse desde el panel.');}
+      if(ctx.session.superAdminAction==='add'){if(!ids.includes(id))ids.push(id);}else{ids=ids.filter(x=>x!==id);if(ADMIN_IDS.includes(id)){ctx.session.superAdminAction=null;return ctx.reply('❌ Un ADMIN_ID del entorno no puede eliminarse desde el panel.');}}
       if(db)await db.collection('config').doc('admins').set({ids,updatedAt:new Date()},{merge:true});
       if(ctx.session.superAdminAction==='add'&&!ADMIN_IDS.includes(id))DYNAMIC_ADMIN_IDS.add(id);
       if(ctx.session.superAdminAction==='remove')DYNAMIC_ADMIN_IDS.delete(id);
@@ -160,11 +160,12 @@ function register(bot){
       const id=ctx.session.superDM;ctx.session.superDM=null;try{await bot.telegram.sendMessage(id,ctx.message.text);return ctx.reply('✅ Mensaje enviado.');}catch(e){return ctx.reply('❌ No se pudo enviar: '+e.message);}
     }
     if(ctx.session.superBroadcast){
-      ctx.session.superBroadcast=null;
+      if(!ctx.message.text)return ctx.reply('❌ Envía un mensaje de texto para difundir, o /cancel.');
       if(!db)return ctx.reply('❌ Firebase no disponible.');
-      const snap=await db.collection('usuarios').where('baneado','!=',true).limit(5000).get().catch(()=>db.collection('usuarios').limit(5000).get());
+      ctx.session.superBroadcast=null;
+      const snap=await db.collection('usuarios').limit(5000).get();
       let ok=0,fail=0;
-      for(const d of snap.docs){try{await bot.telegram.sendMessage(d.id,ctx.message.text||'');ok++;}catch{fail++;}await new Promise(r=>setTimeout(r,60));}
+      for(const d of snap.docs){if(d.data()?.baneado)continue;try{await bot.telegram.sendMessage(d.id,ctx.message.text);ok++;}catch{fail++;}await new Promise(r=>setTimeout(r,60));}
       return ctx.reply('📣 Difusión terminada.\n\n✅ Enviados: '+ok+'\n❌ Fallidos: '+fail);
     }
     return next();
@@ -221,7 +222,7 @@ function register(bot){
   });
 
   bot.on('message',async(ctx,next)=>{
-    if(!guard(ctx)||!ctx.session?.superWords||!ctx.message?.text)return next();
+    if(!guard(ctx)||!ctx.session?.superWords||!ctx.message?.text||ctx.message.text.startsWith('/'))return next();
     const words=ctx.message.text.split(',').map(x=>x.trim()).filter(Boolean);
     if(db)await db.collection('config').doc('security').set({forbiddenWords:words,updatedAt:new Date()},{merge:true});
     ctx.session.superWords=null;return ctx.reply('✅ Palabras prohibidas actualizadas: '+words.length);
