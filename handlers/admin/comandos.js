@@ -5,6 +5,7 @@ const { isAdmin } = require('../../config/constantes');
 const guard = ctx => isAdmin(ctx.from?.id);
 const collection = () => db.collection('comandos_personalizados');
 const kb = rows => Markup.inlineKeyboard([...rows, [Markup.button.callback('⬅️ PANEL', 'admin_back')]]);
+const RESERVED = new Set(['start','admin','ayuda','cancel','info','infouser','canales','setcanal','setfoto','setnotificaciones','vincular','migrarcategorias']);
 
 async function renderList(ctx) {
   if (!db) return ctx.answerCbQuery('Firebase no disponible', { show_alert: true });
@@ -34,6 +35,7 @@ function register(bot) {
 
   bot.action(/^custom_command_open_([a-z0-9_]{1,32})$/, async ctx => {
     if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
+    if (!db) return ctx.answerCbQuery('Firebase no disponible', { show_alert: true });
     const snap = await collection().doc(ctx.match[1]).get();
     if (!snap.exists) return ctx.answerCbQuery('Comando no encontrado', { show_alert: true });
     const item = snap.data() || {};
@@ -57,6 +59,7 @@ function register(bot) {
 
   bot.action(/^custom_command_toggle_([a-z0-9_]{1,32})$/, async ctx => {
     if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
+    if (!db) return ctx.answerCbQuery('Firebase no disponible', { show_alert: true });
     const ref = collection().doc(ctx.match[1]);
     const snap = await ref.get();
     if (!snap.exists) return ctx.answerCbQuery('Comando no encontrado', { show_alert: true });
@@ -68,6 +71,16 @@ function register(bot) {
 
   bot.action(/^custom_command_delete_([a-z0-9_]{1,32})$/, async ctx => {
     if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
+    await ctx.editMessageText('🗑️ ¿Eliminar /' + ctx.match[1] + '?', kb([
+      [Markup.button.callback('🗑️ SÍ, ELIMINAR', 'custom_command_delete_confirm_' + ctx.match[1])],
+      [Markup.button.callback('⬅️ VOLVER', 'custom_command_open_' + ctx.match[1])]
+    ]));
+    await ctx.answerCbQuery();
+  });
+
+  bot.action(/^custom_command_delete_confirm_([a-z0-9_]{1,32})$/, async ctx => {
+    if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
+    if (!db) return ctx.answerCbQuery('Firebase no disponible', { show_alert: true });
     await collection().doc(ctx.match[1]).delete();
     await ctx.answerCbQuery('Comando eliminado');
     return renderList(ctx);
@@ -81,6 +94,7 @@ function register(bot) {
     if (flow.step === 'name') {
       const name = value.replace(/^\//, '').toLowerCase();
       if (!/^[a-z0-9_]{1,32}$/.test(name)) return ctx.reply('❌ Nombre inválido. Usa letras, números o guion bajo (1–32 caracteres).');
+      if (RESERVED.has(name)) return ctx.reply('❌ Ese nombre ya lo usa un comando interno del bot. Elige otro.');
       const exists = await collection().doc(name).get();
       if (exists.exists) return ctx.reply('Ese comando ya existe. Elige otro nombre.');
       flow.name = name;
@@ -88,11 +102,12 @@ function register(bot) {
       return ctx.reply('📝 Envía el texto de respuesta para /' + name + '. Puedes usar HTML, Markdown, MarkdownV2 o RichMessage (JSON).');
     }
     if (flow.step === 'response') {
+      if (value.length > 4096) return ctx.reply('❌ La respuesta supera 4096 caracteres y Telegram la rechazaría. Acórtala y envíala de nuevo.');
       try {
         await collection().doc(flow.name).set({
           nombre: flow.name,
           respuesta: value,
-          activo: true,
+          ...(flow.editing ? {} : { activo: true }),
           actualizadoAt: new Date(),
           ...(flow.editing ? {} : { creadoPor: ctx.from.id, creadoAt: new Date() })
         }, { merge: true });

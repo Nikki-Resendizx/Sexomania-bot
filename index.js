@@ -137,6 +137,31 @@ function instalarMotorFormatoTelegram(telegram) {
 instalarMotorFormatoTelegram(bot.telegram);
 bot.use(session());
 
+// Ningún botón debe quedar girando porque el mensaje ya no se pueda editar.
+bot.use(async (ctx, next) => {
+  const originalEdit = ctx.editMessageText?.bind(ctx);
+  if (originalEdit) ctx.editMessageText = async (...args) => {
+    try { return await originalEdit(...args); }
+    catch (error) {
+      if (/message is not modified/i.test(error.message || '')) return null;
+      try { return await ctx.reply(args[0], args[1]); } catch { return null; }
+    }
+  };
+  // Un solo flujo a la vez: empezar uno nuevo limpia el anterior, y los
+  // flujos caducan a los 30 minutos para no consumir mensajes viejos.
+  const FLOW_STARTERS = /^(agregar_chat|adm_welcome_text|adm_welcome_photo|cat_add|cat_edit_|chat_cambiar_enlace_|chat_cambiar_nombre_|pub_nueva|pub_edit_content_|template_create|template_edit_|custom_command_create|custom_command_edit_|adm_webapp_add|adm_webapp_edit_|list_create|super_user_search|super_dm_|super_broadcast|super_sec_words|super_admin_add|super_admin_remove|set_principal|set_log|set_origen|set_registro)/;
+  if (ctx.callbackQuery?.data && FLOW_STARTERS.test(ctx.callbackQuery.data)) {
+    ctx.session = { __flowAt: Date.now() };
+  } else if (ctx.session?.__flowAt && Date.now() - ctx.session.__flowAt > 30 * 60 * 1000) {
+    ctx.session = {};
+  }
+  const originalAnswer = ctx.answerCbQuery?.bind(ctx);
+  if (originalAnswer) ctx.answerCbQuery = async (...args) => {
+    try { return await originalAnswer(...args); } catch { return null; }
+  };
+  return next();
+});
+
 const userLastMessage = new Map();
 const FLOOD_INTERVAL_MS = Number(process.env.FLOOD_INTERVAL_MS || 1500);
 

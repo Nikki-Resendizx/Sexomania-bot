@@ -3,7 +3,7 @@
  * Acepta HTML, Markdown, MarkdownV2 explícito y RichMessage.
  */
 const HTML_TAG = /<(?:b|strong|i|em|u|ins|s|strike|del|code|pre|a|tg-spoiler|tg-emoji|blockquote)(?:\s|>|\/)/i;
-const MARKDOWN = /(?:\*\*[^*]+\*\*|\*[^*\n]+\*|_[^_\n]+_|~[^~\n]+~|\x60[^\x60]+\x60|\[[^\]]+\]\([^)]+\))/;
+const MARKDOWN = /(?:\*\*[^*]+\*\*|\x60\x60\x60[\s\S]+?\x60\x60\x60|\[[^\]]+\]\([^)]+\))/;
 
 function safeJson(value) {
   if (typeof value !== 'string') return null;

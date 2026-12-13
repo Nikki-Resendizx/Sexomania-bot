@@ -29,7 +29,7 @@ async function loadMapping() {
     cache = data.groupId && Number(data.groupId) !== STORE_GROUP_ID ? {} : (data.topics ? { ...data.topics } : {});
   } catch (error) {
     console.error('❌ Error leyendo configuración del Telegram Store:', error.message);
-    cache = {};
+    return {};
   }
 
   return cache;
@@ -88,7 +88,7 @@ async function ensureStoreTopicsInternal(bot) {
       continue;
     }
     try {
-      const created = await bot.telegram.createForumTopic(STORE_GROUP_ID, topic.name, topic.icon_color);
+      const created = await bot.telegram.createForumTopic(STORE_GROUP_ID, topic.name, { icon_color: topic.icon_color });
       mapping[topic.key] = created.message_thread_id;
       changed = true;
       await saveMapping(mapping);
