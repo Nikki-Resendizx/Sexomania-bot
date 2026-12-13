@@ -99,6 +99,7 @@ function telegramEntitiesToHtml(text, entities = []) {
 // luego se ven literales. Se restauran solo las etiquetas que Telegram admite.
 function decodeEscapedTelegramHtml(text) {
   return String(text ?? '')
+    .replace(/&amp;(lt|gt|amp|quot);/gi, '&$1;')
     .replace(/&lt;a\s+href=(?:&quot;|")([^"&]+?)(?:&quot;|")&gt;/gi, (m, url) => '<a href="' + url.replace(/&amp;/g, '&') + '">')
     .replace(/&lt;tg-emoji\s+emoji-id=(?:&quot;|")([^"&]+?)(?:&quot;|")&gt;/gi, '<tg-emoji emoji-id="$1">')
     .replace(/&lt;code\s+class=(?:&quot;|")(language-[A-Za-z0-9_-]+)(?:&quot;|")&gt;/gi, '<code class="$1">')
@@ -119,12 +120,14 @@ function normalizeRichMessage(input) {
   return result;
 }
 function detectParseMode(text, explicitMode) {
-  if (explicitMode) return explicitMode;
   const value = String(text ?? '');
+  // Un texto mixto con etiquetas HTML reales debe ir como HTML aunque traiga
+  // marcador o modo Markdown; si no, Telegram muestra <b> y &amp; literales.
+  if (HTML_TAG.test(value)) return 'HTML';
+  if (explicitMode) return explicitMode;
   if (/^\[\[(?:HTML|TELEGRAM_HTML)\]\]/i.test(value)) return 'HTML';
   if (/^\[\[MARKDOWNV2\]\]/i.test(value)) return 'MarkdownV2';
   if (/^\[\[MARKDOWN\]\]/i.test(value)) return 'Markdown';
-  if (HTML_TAG.test(value)) return 'HTML';
   if (MARKDOWN.test(value)) return 'Markdown';
   return undefined;
 }
