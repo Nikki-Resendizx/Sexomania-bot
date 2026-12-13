@@ -165,8 +165,44 @@ bot.use(async (ctx, next) => {
 const userLastMessage = new Map();
 const FLOOD_INTERVAL_MS = Number(process.env.FLOOD_INTERVAL_MS || 1500);
 
+let securityCache = { at: 0, config: {} };
+async function getSecurityConfig() {
+  if (Date.now() - securityCache.at < 60000) return securityCache.config;
+  let config = {};
+  try {
+    const { db } = require('./config/firebase');
+    if (db) {
+      const doc = await db.collection('config').doc('security').get();
+      if (doc.exists) config = doc.data() || {};
+    }
+  } catch {}
+  securityCache = { at: Date.now(), config };
+  return config;
+}
+
+bot.use(async (ctx, next) => {
+  if (!ctx.from || isAdmin(ctx.from.id)) return next();
+  const security = await getSecurityConfig();
+  if (security.botFilter && ctx.from.is_bot) return;
+  const text = String(ctx.message?.text || ctx.message?.caption || '').toLowerCase();
+  const words = Array.isArray(security.forbiddenWords) ? security.forbiddenWords : [];
+  if (text && words.some(word => word && text.includes(String(word).toLowerCase()))) {
+    try { await ctx.deleteMessage(); } catch {}
+    if (security.autoBan) {
+      try {
+        const { db } = require('./config/firebase');
+        if (db) await db.collection('usuarios').doc(String(ctx.from.id)).set({ baneado: true, estado: 'baneado', actualizado: new Date() }, { merge: true });
+      } catch {}
+      return ctx.reply('🚫 Has sido baneado por contenido prohibido.');
+    }
+    return ctx.reply('❌ Ese contenido no está permitido.');
+  }
+  return next();
+});
+
 bot.use(async (ctx, next) => {
   if (!ctx.message || !ctx.from || isAdmin(ctx.from.id) || ctx.message.text?.startsWith('/')) return next();
+  if ((await getSecurityConfig()).antiSpam === false) return next();
   const now = Date.now();
   const last = userLastMessage.get(ctx.from.id) || 0;
   if (now - last < FLOOD_INTERVAL_MS) return;
