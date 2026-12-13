@@ -72,7 +72,7 @@ async function renderBannedUsers(ctx){
 
 async function renderPending(ctx){
   if(!db) return ctx.answerCbQuery('Firebase no disponible',{show_alert:true});
-  const snap=await db.collection('chats').where('pendiente','==',true).limit(50).get();
+  const snap=await db.collection('chats').where('pendiente','==',true).limit(40).get();
   const rows=[];
   for(const d of snap.docs){
     const c=d.data()||{};
@@ -217,7 +217,7 @@ function register(bot){
     if(!db)return ctx.answerCbQuery('Firebase no disponible',{show_alert:true});
     await ctx.answerCbQuery('🔍 Verificando...');
     const snap=await db.collection('chats').limit(100).get();let ok=0,broken=0;
-    for(const d of snap.docs){const url=d.data()?.enlace;if(!url)continue;try{const res=await fetch(url,{method:'HEAD',redirect:'follow'});if(res.ok)ok++;else{broken++;await d.ref.set({linkStatus:'broken',linkCheckedAt:new Date()},{merge:true});}}catch{broken++;await d.ref.set({linkStatus:'broken',linkCheckedAt:new Date()},{merge:true});}}
+    for(const d of snap.docs){const url=d.data()?.link||d.data()?.enlace;if(!url||!/^https?:\/\//i.test(url))continue;try{const res=await fetch(url,{method:'HEAD',redirect:'follow',signal:AbortSignal.timeout(8000)});if(res.ok)ok++;else{broken++;await d.ref.set({linkStatus:'broken',linkCheckedAt:new Date()},{merge:true});}}catch{broken++;await d.ref.set({linkStatus:'broken',linkCheckedAt:new Date()},{merge:true});}}
     await ctx.editMessageText('🔍 VERIFICACIÓN DE LINKS\n\n✅ Válidos: '+ok+'\n❌ Rotos/expirados: '+broken,menu('Links',[[Markup.button.callback('🔄 VERIFICAR OTRA VEZ','super_verify_links')]]));
   });
 

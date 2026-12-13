@@ -313,6 +313,11 @@ function setupUserHandler(bot) {
         ctx.session.userAddChat = null;
         return ctx.reply('❌ Ese canal/grupo ya está registrado y no puede reclamarse.');
       }
+      const prev = existing.exists ? (existing.data() || {}) : {};
+      if (existing.exists && prev.aprobado === true && prev.activo !== false && prev.estado !== 'baneado') {
+        ctx.session.userAddChat = null;
+        return ctx.reply('✅ Ese canal/grupo ya está registrado y aprobado. No se modificó nada.');
+      }
 
       await ref.set({
         id: chatId,
@@ -320,7 +325,7 @@ function setupUserHandler(bot) {
         username,
         enlace,
         link: enlace === 'Sin enlace' ? '' : enlace,
-        seccion: '',
+        seccion: prev.seccion || '',
         tipo: chat.type === 'channel' ? 'canal' : 'grupo',
         solicitante: ctx.from.id,
         fechaRegistro: existing.exists ? (existing.data()?.fechaRegistro || new Date()) : new Date(),

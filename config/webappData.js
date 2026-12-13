@@ -25,7 +25,7 @@ async function getWebAppChats({ onlyActive = false, section = null, requesterId 
     snapshots.flatMap(snap => snap.docs).forEach(doc => unique.set(doc.id, doc));
     docs = [...unique.values()].slice(0, maxItems);
   } else {
-    const snap = await query.limit(maxItems).get();
+    const snap = await query.limit(onlyActive ? maxItems * 4 : maxItems).get();
     docs = snap.docs;
   }
   let items = docs.map(doc => {
@@ -37,8 +37,7 @@ async function getWebAppChats({ onlyActive = false, section = null, requesterId 
       categoria: data.categoria || resolveCategory(data)?.label || data.seccion || '',
       categoriaId: data.categoriaId || resolveCategory(data)?.id || null,
       link: /^https?:\/\//i.test(String(data.link || data.enlace || '')) ? (data.link || data.enlace) : '',
-    activo: data.activo !== false && data.aprobado !== false && data.pendiente !== true && !['pendiente', 'baneado', 'caido'].includes(data.estado),
-      activo: data.activo !== false && data.aprobado !== false && data.pendiente !== true && !['pendiente', 'baneado', 'caido'].includes(data.estado)
+    activo: data.activo !== false && data.aprobado !== false && data.pendiente !== true && !['pendiente', 'baneado', 'caido'].includes(data.estado)
     };
   });
   if (onlyActive) items = items.filter(item => item.activo !== false);
@@ -48,7 +47,7 @@ async function getWebAppChats({ onlyActive = false, section = null, requesterId 
       ? item.categoriaId === category.id || item.seccion === category.seccion || item.seccion === section || item.categoria === section || resolveCategory(item)?.id === category.id
       : String(item.seccion || '').trim() === String(section).trim() || String(item.categoria || '').trim() === String(section).trim());
   }
-  return items;
+  return items.slice(0, maxItems);
 }
 
 async function getWebAppChat(id) {
