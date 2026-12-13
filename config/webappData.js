@@ -61,7 +61,7 @@ async function getWebAppChat(id) {
     categoria: data.categoria || category?.label || data.seccion || '',
     categoriaId: data.categoriaId || category?.id || null,
     seccion: data.seccion || data.categoria || '',
-    link: data.link || data.enlace || ''
+    link: /^https?:\/\//i.test(String(data.link || data.enlace || '')) ? (data.link || data.enlace) : ''
   };
 }
 

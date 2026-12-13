@@ -50,8 +50,8 @@ async function renderUserCategories(ctx, edit = false) {
   ]);
   rows.push([Markup.button.callback('⬅️ INICIO', 'user_home', { style: 'danger' })]);
   const text = categorias.length
-    ? '📁 CATEGORÍAS\\n\\nSelecciona una categoría con chats publicados en la WebApp:'
-    : '📁 CATEGORÍAS\\n\\nTodavía no hay chats publicados en las categorías de la WebApp.';
+    ? '📁 CATEGORÍAS\n\nSelecciona una categoría con chats publicados en la WebApp:'
+    : '📁 CATEGORÍAS\n\nTodavía no hay chats publicados en las categorías de la WebApp.';
   const keyboard = Markup.inlineKeyboard(rows);
   if (edit) await editUserMenuMessage(ctx, text, keyboard);
   else await ctx.reply(text, keyboard);
@@ -156,18 +156,55 @@ function setupUserHandler(bot) {
     const chatId = String(ctx.match[1]);
     const score = Number(ctx.match[2]);
     const userId = Number(ctx.from?.id);
+    if (!Number.isSafeInteger(userId) || userId <= 0) {
+      return ctx.answerCbQuery('Sesión no disponible', { show_alert: true });
+    }
     try {
       const chatRef = db.collection('chats').doc(chatId);
-      const chatSnap = await chatRef.get();
-      if (!chatSnap.exists) return ctx.answerCbQuery('Publicación no encontrada', { show_alert: true });
       const voteRef = db.collection('chat_ratings').doc(chatId + '_' + userId);
-      await voteRef.set({ chatId, userId, score, updatedAt: new Date() }, { merge: true });
-      const votes = await db.collection('chat_ratings').where('chatId', '==', chatId).get();
-      const total = votes.docs.reduce((sum, doc) => sum + Number(doc.data()?.score || 0), 0);
-      const count = votes.size;
-      const average = count ? Math.round((total / count) * 100) / 100 : 0;
-      await chatRef.set({ estrellas: average, ratingCount: count, ratingUpdatedAt: new Date() }, { merge: true });
-      return ctx.answerCbQuery('⭐ Valoración guardada: ' + score + '/5');
+      const result = await db.runTransaction(async tx => {
+        const [chatSnap, voteSnap] = await Promise.all([tx.get(chatRef), tx.get(voteRef)]);
+        if (!chatSnap.exists) return { error: 'Publicación no encontrada' };
+        const chat = chatSnap.data() || {};
+        if (chat.activo === false || chat.aprobado === false || chat.pendiente === true ||
+            ['pendiente', 'baneado', 'caido'].includes(chat.estado)) {
+          return { error: 'Esta publicación ya no está disponible' };
+        }
+
+        // Compatibilidad con votos antiguos guardados dentro del documento.
+        const legacyVotes = chat.ratingVotes && typeof chat.ratingVotes === 'object'
+          ? { ...chat.ratingVotes }
+          : {};
+        const legacyKey = 'tg_' + userId;
+        const previous = voteSnap.exists
+          ? Number(voteSnap.data()?.score || 0)
+          : Number(legacyVotes[legacyKey] || 0);
+        if (previous === score && voteSnap.exists) return { unchanged: true };
+
+        const previousCount = Number(chat.ratingCount || 0);
+        const previousTotal = Number(chat.ratingTotal || 0);
+        const count = previous ? previousCount : previousCount + 1;
+        const total = previousTotal - previous + score;
+        const average = count ? Math.round((total / count) * 100) / 100 : 0;
+
+        tx.set(voteRef, { chatId, userId, score, updatedAt: new Date() }, { merge: true });
+        const chatUpdate = {
+          estrellas: average,
+          ratingCount: count,
+          ratingTotal: total,
+          ratingUpdatedAt: new Date()
+        };
+        if (legacyKey in legacyVotes) {
+          delete legacyVotes[legacyKey];
+          chatUpdate.ratingVotes = legacyVotes;
+        }
+        tx.set(chatRef, chatUpdate, { merge: true });
+        return { unchanged: false };
+      });
+      if (result.error) return ctx.answerCbQuery(result.error, { show_alert: true });
+      return ctx.answerCbQuery(result.unchanged
+        ? '⭐ Ya tenías esa valoración: ' + score + '/5'
+        : '⭐ Valoración guardada: ' + score + '/5');
     } catch (error) {
       console.error('❌ Error guardando valoración:', error.message);
       return ctx.answerCbQuery('No pude guardar tu valoración', { show_alert: true });
@@ -272,9 +309,9 @@ function setupUserHandler(bot) {
       const ref = db.collection('chats').doc(String(chatId));
       const existing = await ref.get();
 
-      if (existing.exists && existing.data()?.solicitante && existing.data().solicitante !== ctx.from.id) {
+      if (existing.exists && Number(existing.data()?.solicitante) !== Number(ctx.from.id)) {
         ctx.session.userAddChat = null;
-        return ctx.reply('❌ Ese canal/grupo ya fue registrado por otro usuario.');
+        return ctx.reply('❌ Ese canal/grupo ya está registrado y no puede reclamarse.');
       }
 
       await ref.set({
