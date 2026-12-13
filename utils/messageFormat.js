@@ -200,4 +200,4 @@ function prepareMessage(input, options = {}) {
   text = text.replace(/^\[\[(?:HTML|TELEGRAM_HTML|MARKDOWNV2|MARKDOWN)\]\]\s*/i, '');
   return { text, options: result };
 }
-module.exports = { prepareMessage, detectParseMode, normalizeRichMessage, telegramEntitiesToHtml, TEMPLATE_FORMATS, normalizeTemplateFormat, resolveTemplateFormat, parseModeForFormat };
+module.exports = { prepareMessage, decodeEscapedTelegramHtml, detectParseMode, normalizeRichMessage, telegramEntitiesToHtml, TEMPLATE_FORMATS, normalizeTemplateFormat, resolveTemplateFormat, parseModeForFormat };

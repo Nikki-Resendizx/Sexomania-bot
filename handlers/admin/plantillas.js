@@ -2,7 +2,7 @@ const { Markup } = require('telegraf');
 const { db } = require('../../config/firebase');
 const { isAdmin } = require('../../config/constantes');
 const { reemplazarVariablesPlantilla } = require('../../config/plantillas');
-const { telegramEntitiesToHtml, normalizeTemplateFormat } = require('../../utils/messageFormat');
+const { telegramEntitiesToHtml, decodeEscapedTelegramHtml, normalizeTemplateFormat } = require('../../utils/messageFormat');
 const { tecladoFormatos: tecladoFormatosBase, textoEleccionFormato: textoEleccionBase, esRichValido } = require('../../utils/formatFlow');
 
 const guard = ctx => isAdmin(ctx.from?.id);
@@ -218,7 +218,7 @@ function register(bot) {
       : (typeof ctx.message.caption === 'string' ? ctx.message.caption : '');
     const entities = Array.isArray(ctx.message.entities) ? ctx.message.entities : (Array.isArray(ctx.message.caption_entities) ? ctx.message.caption_entities : []);
     const text = rawContent.trim();
-    const formattedContent = telegramEntitiesToHtml(rawContent, entities);
+    const formattedContent = decodeEscapedTelegramHtml(telegramEntitiesToHtml(rawContent, entities));
 
     if (ctx.session.templateCreate?.step === 'name') {
       if (!text || text.startsWith('/')) return next();

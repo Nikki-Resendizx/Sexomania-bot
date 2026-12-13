@@ -3,7 +3,7 @@ const { db, isFirebaseReady } = require('../../config/firebase');
 const { isAdmin, ADMIN_IDS, CACHE_CANALES } = require('../../config/constantes');
 const { getCategorias, agregarCategoria, editarCategoria, eliminarCategoria, moverCategoria, limpiarCacheCategorias } = require('../../config/categorias');
 const { sendToStore } = require('../../config/telegramStore');
-const { telegramEntitiesToHtml, normalizeTemplateFormat } = require('../../utils/messageFormat');
+const { telegramEntitiesToHtml, decodeEscapedTelegramHtml, normalizeTemplateFormat } = require('../../utils/messageFormat');
 const { tecladoFormatos, textoEleccionFormato, esRichValido } = require('../../utils/formatFlow');
 
 const guard = ctx => isAdmin(ctx.from && ctx.from.id);
@@ -293,7 +293,7 @@ function register(bot) {
         return ctx.reply('⚠️ RICH_MESSAGE debe ser JSON válido con html, markdown o blocks. Ejemplo: {"html":"<b>Bienvenid@ {nombre}</b>"}');
       }
       const value = (formato === 'AUTO' || formato === 'HTML')
-        ? telegramEntitiesToHtml(rawValue, ctx.message.entities || [])
+        ? decodeEscapedTelegramHtml(telegramEntitiesToHtml(rawValue, ctx.message.entities || []))
         : rawValue;
       if (value.length > 1024) return ctx.reply('❌ El texto de bienvenida supera 1024 caracteres y Telegram lo rechazaría como pie de foto. Acórtalo y envíalo de nuevo, o usa /cancel.');
       await db.collection('config').doc('bot').set({ welcomeText: value, welcomeFormat: formato }, { merge: true });

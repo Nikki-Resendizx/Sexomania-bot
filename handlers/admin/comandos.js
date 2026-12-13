@@ -1,7 +1,7 @@
 const { Markup } = require('telegraf');
 const { db } = require('../../config/firebase');
 const { isAdmin } = require('../../config/constantes');
-const { telegramEntitiesToHtml, normalizeTemplateFormat } = require('../../utils/messageFormat');
+const { telegramEntitiesToHtml, decodeEscapedTelegramHtml, normalizeTemplateFormat } = require('../../utils/messageFormat');
 const { tecladoFormatos, textoEleccionFormato, esRichValido } = require('../../utils/formatFlow');
 
 const guard = ctx => isAdmin(ctx.from?.id);
@@ -121,7 +121,7 @@ function register(bot) {
         return ctx.reply('⚠️ RICH_MESSAGE debe ser JSON válido con html, markdown o blocks. Ejemplo: {"html":"<b>Hola</b>"}');
       }
       const respuesta = (formato === 'AUTO' || formato === 'HTML')
-        ? telegramEntitiesToHtml(ctx.message.text, ctx.message.entities || [])
+        ? decodeEscapedTelegramHtml(telegramEntitiesToHtml(ctx.message.text, ctx.message.entities || []))
         : value;
       if (respuesta.length > 4096) return ctx.reply('❌ La respuesta supera 4096 caracteres y Telegram la rechazaría. Acórtala y envíala de nuevo.');
       try {
