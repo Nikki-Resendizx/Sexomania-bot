@@ -186,7 +186,21 @@ function menu(bot) {
       const text = typeof ctx.message.text === 'string' ? ctx.message.text.trim() : '';
       if (create.step === 'foto') {
         if (!ctx.message.photo?.length) return ctx.reply('Envía una fotografía o pulsa Omitir foto.');
-        create.data.foto = ctx.message.photo[ctx.message.photo.length - 1].file_id;
+        // La WebApp no puede mostrar un file_id de Telegram: se guarda base64,
+        // igual que hace el panel web. Se elige un tamaño medio para no inflar Firestore.
+        const sizes = [...ctx.message.photo].sort((a, b) => (a.width || 0) - (b.width || 0));
+        const chosen = sizes.filter(x => (x.width || 0) <= 800).pop() || sizes[0];
+        try {
+          const link = await ctx.telegram.getFileLink(chosen.file_id);
+          const response = await fetch(link.href || link);
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          const buffer = Buffer.from(await response.arrayBuffer());
+          if (buffer.length > 700000) throw new Error('Foto demasiado grande');
+          create.data.foto = 'data:image/jpeg;base64,' + buffer.toString('base64');
+        } catch (error) {
+          console.error('❌ Convirtiendo foto WebApp:', error.message);
+          return ctx.reply('❌ No pude procesar esa foto. Envía una más ligera o pulsa Omitir foto.');
+        }
         create.step = 'nombre';
         return ctx.reply('2/7 · Escribe el nombre del grupo o canal.');
       }

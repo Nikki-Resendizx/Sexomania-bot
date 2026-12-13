@@ -75,7 +75,10 @@ function register(bot) {
     const ref = db.collection('plantillas').doc(id);
     const snap = await ref.get();
     if (!snap.exists) return ctx.answerCbQuery('Plantilla no encontrada', { show_alert: true });
-    await ref.set({ activa: true, actualizadoAt: new Date() }, { merge: true });
+    const todas = await db.collection('plantillas').limit(100).get();
+    const batch = db.batch();
+    todas.docs.forEach(d => batch.set(d.ref, { activa: d.id === id, actualizadoAt: new Date() }, { merge: true }));
+    await batch.commit();
     await db.collection('config').doc('bot').set({ plantillaPublicacionActiva: id }, { merge: true });
     await ctx.answerCbQuery('🟢 Plantilla activada');
     return mostrarPlantillas(ctx);
@@ -93,7 +96,7 @@ function register(bot) {
     await ctx.answerCbQuery();
   });
 
-  bot.action(/^template_assign_(tpl_\d+)$/, async ctx => {
+  bot.action(/^template_assign_(.+)$/, async ctx => {
     if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
     if (!db) return ctx.answerCbQuery('Firebase no disponible', { show_alert: true });
     const templateId = ctx.match[1];
@@ -118,7 +121,7 @@ function register(bot) {
     await ctx.answerCbQuery();
   });
 
-  bot.action(/^template_assign_chat_(tpl_\d+)_(-?\d+)$/, async ctx => {
+  bot.action(/^template_assign_chat_(.+)_(-?\d+)$/, async ctx => {
     if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
     if (!db) return ctx.answerCbQuery('Firebase no disponible', { show_alert: true });
     const templateId = ctx.match[1];
@@ -149,6 +152,7 @@ function register(bot) {
 
   bot.action(/^template_preview_(.+)$/, async ctx => {
     if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
+    if (!db) return ctx.answerCbQuery('Firebase no disponible', { show_alert: true });
     const snap = await db.collection('plantillas').doc(ctx.match[1]).get();
     if (!snap.exists) return ctx.answerCbQuery('Plantilla no encontrada', { show_alert: true });
     const sample = {

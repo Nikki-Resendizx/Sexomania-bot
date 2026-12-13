@@ -24,9 +24,9 @@ function setupUsersHandler(bot) {
     if (!info) return ctx.reply('❌ No pude obtener la información del usuario.');
 
     const texto =
-      '**👤 INFORMACIÓN DE USUARIO**\n\n' +
+      '👤 INFORMACIÓN DE USUARIO\n\n' +
       '📝 Nombre: ' + info.nombre + '\n' +
-      '🆔 ID: \`' + info.id + '\`\n' +
+      '🆔 ID: ' + info.id + '\n' +
       '👤 Usuario: ' + info.username + '\n' +
       '📖 Bio: ' + String(info.biografia || 'Sin biografía').substring(0, 400) + '\n' +
       '📅 Ingreso: ' + info.fechaIngreso + '\n' +
@@ -34,7 +34,7 @@ function setupUsersHandler(bot) {
       '📦 Chats registrados: ' + info.numChats + '\n' +
       '👮 Admin: ' + (info.esAdmin ? 'Sí' : 'No');
 
-    await ctx.reply(texto, { parse_mode: 'Markdown', ...getDetallesUsuarioKeyboard(userId, !!userDB.baneado) });
+    await ctx.reply(texto, getDetallesUsuarioKeyboard(userId, !!userDB.baneado));
   });
 
   bot.action(/^user_ban_(\d+)$/, async ctx => {
@@ -89,7 +89,7 @@ function setupUsersHandler(bot) {
         actualizado: new Date()
       }, { merge: true });
       ctx.session.cambiandoEnlace = null;
-      return ctx.reply('✅ Enlace de \`' + chatId + '\` actualizado.', { parse_mode: 'Markdown' });
+      return ctx.reply('✅ Enlace de ' + chatId + ' actualizado.');
     }
 
     if (ctx.session.cambiandoNombre) {
@@ -103,7 +103,7 @@ function setupUsersHandler(bot) {
         actualizado: new Date()
       }, { merge: true });
       ctx.session.cambiandoNombre = null;
-      return ctx.reply('✅ Nombre de \`' + chatId + '\` actualizado.', { parse_mode: 'Markdown' });
+      return ctx.reply('✅ Nombre de ' + chatId + ' actualizado.');
     }
 
     return next();
