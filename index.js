@@ -575,10 +575,12 @@ console.log('✅ Handlers cargados. Seguridad y panel activos.');
         const conflict = error?.response?.error_code === 409 || /409|Conflict/i.test(error?.message || '');
         if (!conflict || attempt >= 20) return failStartup(error);
         console.error('⚠️ Otra instancia del bot está en polling (409). Reintentando en 15s, intento ' + attempt + '/20.');
-        setTimeout(() => launchWithRetry(attempt + 1), 15000);
+        setTimeout(() => launchWithRetry(attempt + 1), 20000);
       }
     };
-    launchWithRetry();
+    // Render arranca la instancia nueva antes de apagar la vieja: esperar
+    // evita que ambas peleen por getUpdates y la vieja siga respondiendo.
+    setTimeout(() => launchWithRetry(), 25000);
   } catch (error) {
     failStartup(error);
   }
