@@ -87,6 +87,7 @@ function instalarMotorFormatoTelegram(telegram) {
       const source = caption ? opts.caption : args[textIndex];
       if (source !== undefined && source !== null) {
         const prepared = prepareMessage(source, opts);
+        if (opts.templateFormat) console.log('🎨 FORMATO', method, opts.templateFormat, 'parse_mode=', prepared.options.parse_mode, 'texto=', JSON.stringify(prepared.text.slice(0, 160)));
         if (caption) {
           const captionOptions = { ...prepared.options, caption: prepared.text };
           if (captionOptions.entities) { captionOptions.caption_entities = captionOptions.entities; delete captionOptions.entities; }
