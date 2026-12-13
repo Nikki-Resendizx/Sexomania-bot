@@ -2,38 +2,15 @@ const { Markup } = require('telegraf');
 const { db } = require('../../config/firebase');
 const { isAdmin } = require('../../config/constantes');
 const { reemplazarVariablesPlantilla } = require('../../config/plantillas');
-const { telegramEntitiesToHtml, TEMPLATE_FORMATS, normalizeTemplateFormat } = require('../../utils/messageFormat');
+const { telegramEntitiesToHtml, normalizeTemplateFormat } = require('../../utils/messageFormat');
+const { tecladoFormatos: tecladoFormatosBase, textoEleccionFormato: textoEleccionBase, esRichValido } = require('../../utils/formatFlow');
 
 const guard = ctx => isAdmin(ctx.from?.id);
 const menu = rows => Markup.inlineKeyboard([...rows, [Markup.button.callback('⬅️ VOLVER', 'admin_back')]]);
 const VARIABLES = '{emojiCat} {categoria} {nombre} {descripcion} {vistas} {estrellas} {etiquetas}';
 
-// Mismo flujo de elección de formato que Canales-Bot-Serverless:
-// 1. Elige el formato. 2. El bot pide el texto.
-function tecladoFormatos(prefix) {
-  return Markup.inlineKeyboard([
-    [{ text: 'AUTO', callback_data: prefix + 'AUTO' }, { text: 'HTML', callback_data: prefix + 'HTML' }],
-    [{ text: 'Markdown', callback_data: prefix + 'MARKDOWN' }, { text: 'MarkdownV2', callback_data: prefix + 'MARKDOWNV2' }],
-    [{ text: 'OFF', callback_data: prefix + 'OFF' }],
-    [{ text: 'RICH_MESSAGE', callback_data: prefix + 'RICH_MESSAGE' }],
-    [Markup.button.callback('⬅️ PLANTILLAS', 'admin_templates_manage')]
-  ]);
-}
-
-function textoEleccionFormato(titulo) {
-  return titulo + '\n\n1. Elige el formato.\n2. El bot te pedirá el texto de la plantilla.\n\n' +
-    'AUTO detecta el formato, HTML usa etiquetas como <b>, Markdown usa *negrita*, ' +
-    'MarkdownV2 exige escapar símbolos, OFF envía texto plano y RICH_MESSAGE espera JSON con html, markdown o blocks.\n\n' +
-    'Variables: ' + VARIABLES + '\n\n/cancel para cancelar.';
-}
-
-function esRichValido(text) {
-  try {
-    const parsed = JSON.parse(String(text ?? ''));
-    return Boolean(parsed && typeof parsed === 'object' && !Array.isArray(parsed) &&
-      (typeof parsed.html === 'string' || typeof parsed.markdown === 'string' || Array.isArray(parsed.blocks)));
-  } catch { return false; }
-}
+const tecladoFormatos = prefix => tecladoFormatosBase(prefix, 'admin_templates_manage', '⬅️ PLANTILLAS');
+const textoEleccionFormato = titulo => textoEleccionBase(titulo, VARIABLES);
 
 async function mostrarPlantillas(ctx) {
   if (!db) return ctx.answerCbQuery('Firebase no disponible', { show_alert: true });

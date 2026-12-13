@@ -75,7 +75,7 @@ const token = process.env.BOT_TOKEN || process.env.TOKEN_BOT;
 if (!token) throw new Error('❌ Falta BOT_TOKEN/TOKEN_BOT en las variables de entorno.');
 
 const bot = new Telegraf(token);
-const { prepareMessage } = require('./utils/messageFormat');
+const { prepareMessage, normalizeTemplateFormat, resolveTemplateFormat } = require('./utils/messageFormat');
 
 // Normaliza todos los puntos de salida de texto del bot sin alterar teclados,
 // destinatarios ni opciones multimedia. Las opciones explícitas siguen teniendo prioridad.
@@ -114,6 +114,7 @@ function instalarMotorFormatoTelegram(telegram) {
     if (media?.caption) {
       const prepared = prepareMessage(media.caption, media);
       media = { ...prepared.options, ...media, caption: prepared.text };
+      delete media.templateFormat;
       delete media.parse_mode;
       if (prepared.options.parse_mode) media.parse_mode = prepared.options.parse_mode;
       if (prepared.options.entities) media.caption_entities = prepared.options.entities;
@@ -316,14 +317,56 @@ function escapeHtml(value) {
 async function getWelcomeText(nombre, userId) {
   const { db } = require('./config/firebase');
   let template = DEFAULT_WELCOME_TEXT;
+  let formato = 'AUTO';
   if (db) {
     try {
       const doc = await db.collection('config').doc('bot').get();
-      if (doc.exists && doc.data().welcomeText) template = doc.data().welcomeText;
+      if (doc.exists && doc.data().welcomeText) {
+        template = doc.data().welcomeText;
+        formato = normalizeTemplateFormat(doc.data().welcomeFormat);
+      }
     } catch (error) { console.error('❌ Error leyendo texto de bienvenida:', error.message); }
   }
-  const mention = ctxUserMentionSafe(nombre, userId);
-  return template.replace(/\{nombre\}/g, escapeHtml(nombre)).replace(/\{mention\}/g, mention);
+  const resolved = resolveTemplateFormat(formato, template);
+  const escapeMarkdown = v => String(v ?? '').replace(/([_*`[])/g, '\\$1');
+  const escapeMarkdownV2 = v => String(v ?? '').replace(/([_*[\]()~`>#+\-=|{}.!\\])/g, '\\$1');
+  const valuesFor = mode => ({
+    nombre: mode === 'HTML' ? escapeHtml(nombre)
+      : mode === 'MARKDOWN' ? escapeMarkdown(nombre)
+      : mode === 'MARKDOWNV2' ? escapeMarkdownV2(nombre)
+      : String(nombre ?? ''),
+    mention: !userId ? (mode === 'HTML' ? escapeHtml(nombre) : String(nombre ?? ''))
+      : mode === 'HTML' ? ctxUserMentionSafe(nombre, userId)
+      : mode === 'MARKDOWN' ? '[' + escapeMarkdown(nombre) + '](tg://user?id=' + Number(userId) + ')'
+      : mode === 'MARKDOWNV2' ? '[' + escapeMarkdownV2(nombre) + '](tg://user?id=' + Number(userId) + ')'
+      : String(nombre ?? '')
+  });
+  const replaceIn = (text, mode) => {
+    const values = valuesFor(mode);
+    return String(text).replace(/\{nombre\}/g, values.nombre).replace(/\{mention\}/g, values.mention);
+  };
+  let text;
+  if (resolved === 'RICH_MESSAGE') {
+    try {
+      const rich = JSON.parse(template);
+      const walk = (value, key) => {
+        if (typeof value === 'string') {
+          return replaceIn(value, key === 'html' ? 'HTML' : key === 'markdown' ? 'MARKDOWN' : 'OFF');
+        }
+        if (Array.isArray(value)) return value.map(item => walk(item, key));
+        if (value && typeof value === 'object') {
+          return Object.fromEntries(Object.entries(value).map(([k, item]) => [k, walk(item, k)]));
+        }
+        return value;
+      };
+      text = JSON.stringify(walk(rich, ''));
+    } catch {
+      text = replaceIn(template, 'OFF');
+    }
+  } else {
+    text = replaceIn(template, resolved);
+  }
+  return { text, formato };
 }
 
 function getWelcomeKeyboard() {
@@ -378,9 +421,9 @@ bot.start(async ctx => {
     const nombre = ctx.from.first_name || 'bebé';
     const foto = await getFotoBienvenida();
     const keyboard = getWelcomeKeyboard();
-    const caption = await getWelcomeText(nombre, ctx.from.id);
-    if (foto) await ctx.replyWithPhoto(foto, { caption, ...keyboard });
-    else await ctx.reply(caption, { reply_markup: keyboard.reply_markup });
+    const bienvenida = await getWelcomeText(nombre, ctx.from.id);
+    if (foto) await ctx.replyWithPhoto(foto, { caption: bienvenida.text, templateFormat: bienvenida.formato, ...keyboard });
+    else await ctx.reply(bienvenida.text, { templateFormat: bienvenida.formato, reply_markup: keyboard.reply_markup });
   } catch (e) {
     console.error('❌ Error en /start:', e);
     await ctx.reply('🔥 Bienvenid@ a SEXOMANIA.');
@@ -400,12 +443,12 @@ bot.action('start_menu', async ctx => {
   const nombre = ctx.from?.first_name || 'bebé';
   const foto = await getFotoBienvenida();
   const keyboard = getWelcomeKeyboard();
-  const caption = await getWelcomeText(nombre, ctx.from?.id);
+  const bienvenida = await getWelcomeText(nombre, ctx.from?.id);
   try {
-    if (foto) await ctx.editMessageMedia({ type: 'photo', media: foto, caption }, keyboard);
-    else await ctx.editMessageText(caption, { reply_markup: keyboard.reply_markup });
+    if (foto) await ctx.editMessageMedia({ type: 'photo', media: foto, caption: bienvenida.text, templateFormat: bienvenida.formato }, keyboard);
+    else await ctx.editMessageText(bienvenida.text, { templateFormat: bienvenida.formato, reply_markup: keyboard.reply_markup });
   } catch {
-    try { await ctx.reply(caption, { reply_markup: keyboard.reply_markup }); } catch {}
+    try { await ctx.reply(bienvenida.text, { templateFormat: bienvenida.formato, reply_markup: keyboard.reply_markup }); } catch {}
   }
   await ctx.answerCbQuery();
 });
