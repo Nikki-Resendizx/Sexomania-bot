@@ -14,11 +14,14 @@ const ADD_GROUP_URL = 'https://t.me/Sexomanialinkbot?startgroup&admin=post_messa
 const ADD_CHANNEL_URL = 'https://t.me/Sexomanialinkbot?startchannel&admin=post_messages+edit_messages+delete_messages+invite_users+pin_messages+manage_chat';
 const DEFAULT_WELCOME_TEXT = '🔥 <b>Bienvenid@ {nombre} a SEXOMANIA</b> 🔥\n\n😈 El bot más cochino de Telegram 😈';
 
+let botRunning = false;
+
 function sendHttp(res, status, contentType, body) {
   res.writeHead(status, {
     'Content-Type': contentType,
     'Cache-Control': 'no-store',
-    'Access-Control-Allow-Origin': '*'
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer'
   });
   res.end(body);
 }
@@ -29,13 +32,13 @@ const webServer = http.createServer((req, res) => {
 
   if (route === '/health' || route === '/api/health') {
     return sendHttp(res, 200, 'application/json; charset=utf-8', JSON.stringify({
-      ok: true, service: 'SEXOMANIA V11', bot: 'running', timestamp: new Date().toISOString()
+      ok: botRunning, service: 'SEXOMANIA V11', bot: botRunning ? 'running' : 'starting', timestamp: new Date().toISOString()
     }));
   }
 
   if (route === '/api/status') {
     return sendHttp(res, 200, 'application/json; charset=utf-8', JSON.stringify({
-      ok: true, name: 'SEXOMANIA V11', webapp: true, port: WEB_PORT, timestamp: new Date().toISOString()
+      ok: botRunning, name: 'SEXOMANIA V11', webapp: true, bot: botRunning ? 'running' : 'starting', timestamp: new Date().toISOString()
     }));
   }
 
@@ -49,7 +52,7 @@ const webServer = http.createServer((req, res) => {
 
   const requested = route;
   const filePath = path.normalize(path.join(WEB_ROOT, requested));
-  if (!filePath.startsWith(WEB_ROOT)) return sendHttp(res, 403, 'text/plain; charset=utf-8', 'Forbidden');
+  if (filePath !== WEB_ROOT && !filePath.startsWith(WEB_ROOT + path.sep)) return sendHttp(res, 403, 'text/plain; charset=utf-8', 'Forbidden');
 
   fs.readFile(filePath, (error, data) => {
     if (error) return sendHttp(res, 404, 'text/plain; charset=utf-8', 'Not found');
@@ -423,14 +426,23 @@ console.log('✅ Handlers cargados. Seguridad y panel activos.');
   } catch (error) {
     console.error('⚠️ Inicialización parcial (el bot continuará sin completar Telegram Store):', error.message);
   }
-  try {
-    await bot.launch();
-    console.log('🔥 SEXOMANIA V11 encendido.');
-  } catch (error) {
+  const failStartup = error => {
+    botRunning = false;
     console.error('❌ No se pudo iniciar el bot:', error);
-    process.exitCode = 1;
+    webServer.close(() => process.exit(1));
+    setTimeout(() => process.exit(1), 5000).unref();
+  };
+  try {
+    // launch() en modo polling no se resuelve hasta que el bot se detiene,
+    // así que primero se valida el token y luego se deja corriendo.
+    await bot.telegram.getMe();
+    botRunning = true;
+    console.log('🔥 SEXOMANIA V11 encendido.');
+    bot.launch().catch(failStartup);
+  } catch (error) {
+    failStartup(error);
   }
 })();
 
-process.once('SIGINT', () => bot.stop('SIGINT'));
-process.once('SIGTERM', () => bot.stop('SIGTERM'));
+process.once('SIGINT', () => { botRunning = false; bot.stop('SIGINT'); webServer.close(); });
+process.once('SIGTERM', () => { botRunning = false; bot.stop('SIGTERM'); webServer.close(); });

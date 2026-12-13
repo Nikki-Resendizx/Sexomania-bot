@@ -24,12 +24,10 @@ function initializeFirebase() {
         privateKey: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n')
       };
     } else {
-      try {
-        serviceAccount = require('./serviceAccountKey.json');
-      } catch {
-        console.warn('⚠️ Firebase no configurado. El bot arrancará con funciones de DB deshabilitadas.');
-        return null;
-      }
+      // Nunca cargar credenciales desde un archivo del repositorio.
+      // Firebase Admin solo se configura con variables de entorno.
+      console.warn('⚠️ Firebase no configurado. El bot arrancará con funciones de DB deshabilitadas.');
+      return null;
     }
 
     admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
