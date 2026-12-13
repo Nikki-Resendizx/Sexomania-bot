@@ -1,6 +1,8 @@
 const { Markup } = require('telegraf');
 const { db } = require('../../config/firebase');
 const { isAdmin } = require('../../config/constantes');
+const { telegramEntitiesToHtml, normalizeTemplateFormat } = require('../../utils/messageFormat');
+const { tecladoFormatos, textoEleccionFormato, esRichValido } = require('../../utils/formatFlow');
 
 const guard = ctx => isAdmin(ctx.from?.id);
 const collection = () => db.collection('comandos_personalizados');
@@ -15,7 +17,7 @@ async function renderList(ctx) {
     return [Markup.button.callback((data.activo === false ? '⚪ ' : '🟢 ') + '/' + doc.id, 'custom_command_open_' + doc.id)];
   });
   rows.push([{text:'➕ CREAR COMANDO',callback_data:'custom_command_create',style:'success'}]);
-  await ctx.editMessageText('🤖 COMANDOS PERSONALIZADOS\n\nCrea comandos /nombre con respuestas editables y HTML, Markdown, MarkdownV2 o RichMessage.\n🟢 Activo · ⚪ Desactivado', kb(rows));
+  await ctx.editMessageText('🤖 COMANDOS PERSONALIZADOS\n\nCrea comandos /nombre con respuestas editables. Primero eliges el formato: AUTO, HTML, Markdown, MarkdownV2, OFF o RICH_MESSAGE.\n🟢 Activo · ⚪ Desactivado', kb(rows));
   await ctx.answerCbQuery();
 }
 
@@ -39,7 +41,7 @@ function register(bot) {
     const snap = await collection().doc(ctx.match[1]).get();
     if (!snap.exists) return ctx.answerCbQuery('Comando no encontrado', { show_alert: true });
     const item = snap.data() || {};
-    await ctx.editMessageText('🤖 /' + snap.id + '\n\nEstado: ' + (item.activo === false ? 'Desactivado' : 'Activo') + '\n\n' + String(item.respuesta || '').slice(0, 2500),
+    await ctx.editMessageText('🤖 /' + snap.id + '\n\nEstado: ' + (item.activo === false ? 'Desactivado' : 'Activo') + '\n🎨 Formato: ' + normalizeTemplateFormat(item.formato || item.format) + '\n\n' + String(item.respuesta || '').slice(0, 2500),
       kb([
         [Markup.button.callback('✏️ EDITAR RESPUESTA', 'custom_command_edit_' + snap.id)],
         [Markup.button.callback(item.activo === false ? '🟢 ACTIVAR' : '⚪ DESACTIVAR', 'custom_command_toggle_' + snap.id)],
@@ -52,8 +54,19 @@ function register(bot) {
   bot.action(/^custom_command_edit_([a-z0-9_]{1,32})$/, async ctx => {
     if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
     ctx.session = ctx.session || {};
-    ctx.session.customCommandFlow = { step: 'response', name: ctx.match[1], editing: true };
-    await ctx.reply('✏️ Envía la nueva respuesta de /' + ctx.match[1] + '. Se detectan HTML, Markdown, MarkdownV2 y RichMessage (JSON).\n/cancel para cancelar.');
+    ctx.session.customCommandFlow = { step: 'format', name: ctx.match[1], editing: true };
+    await ctx.reply(textoEleccionFormato('✏️ EDITAR RESPUESTA DE /' + ctx.match[1]),
+      tecladoFormatos('custom_command_format_', 'custom_commands_menu', '⬅️ COMANDOS'));
+    await ctx.answerCbQuery();
+  });
+
+  bot.action(/^custom_command_format_(AUTO|HTML|MARKDOWN|MARKDOWNV2|OFF|RICH_MESSAGE)$/, async ctx => {
+    if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
+    const flow = ctx.session?.customCommandFlow;
+    if (!flow || flow.step !== 'format' || !flow.name) return ctx.answerCbQuery('Empieza de nuevo desde COMANDOS', { show_alert: true });
+    flow.formato = ctx.match[1];
+    flow.step = 'response';
+    await ctx.reply('🎨 Formato: ' + flow.formato + '\n\n📝 Envía el texto de respuesta para /' + flow.name + '.\n/cancel para cancelar.');
     await ctx.answerCbQuery();
   });
 
@@ -98,21 +111,30 @@ function register(bot) {
       const exists = await collection().doc(name).get();
       if (exists.exists) return ctx.reply('Ese comando ya existe. Elige otro nombre.');
       flow.name = name;
-      flow.step = 'response';
-      return ctx.reply('📝 Envía el texto de respuesta para /' + name + '. Puedes usar HTML, Markdown, MarkdownV2 o RichMessage (JSON).');
+      flow.step = 'format';
+      return ctx.reply(textoEleccionFormato('🤖 COMANDO /' + name),
+        tecladoFormatos('custom_command_format_', 'custom_commands_menu', '⬅️ COMANDOS'));
     }
     if (flow.step === 'response') {
-      if (value.length > 4096) return ctx.reply('❌ La respuesta supera 4096 caracteres y Telegram la rechazaría. Acórtala y envíala de nuevo.');
+      const formato = normalizeTemplateFormat(flow.formato);
+      if (formato === 'RICH_MESSAGE' && !esRichValido(value)) {
+        return ctx.reply('⚠️ RICH_MESSAGE debe ser JSON válido con html, markdown o blocks. Ejemplo: {"html":"<b>Hola</b>"}');
+      }
+      const respuesta = (formato === 'AUTO' || formato === 'HTML')
+        ? telegramEntitiesToHtml(ctx.message.text, ctx.message.entities || [])
+        : value;
+      if (respuesta.length > 4096) return ctx.reply('❌ La respuesta supera 4096 caracteres y Telegram la rechazaría. Acórtala y envíala de nuevo.');
       try {
         await collection().doc(flow.name).set({
           nombre: flow.name,
-          respuesta: value,
+          respuesta,
+          formato,
           ...(flow.editing ? {} : { activo: true }),
           actualizadoAt: new Date(),
           ...(flow.editing ? {} : { creadoPor: ctx.from.id, creadoAt: new Date() })
         }, { merge: true });
         delete ctx.session.customCommandFlow;
-        return ctx.reply('✅ Comando /' + flow.name + ' guardado.', kb([[Markup.button.callback('🤖 VER COMANDOS', 'custom_commands_menu')]]));
+        return ctx.reply('✅ Comando /' + flow.name + ' guardado con formato ' + formato + '.', kb([[Markup.button.callback('🤖 VER COMANDOS', 'custom_commands_menu')]]));
       } catch (error) {
         console.error('❌ Error guardando comando personalizado:', error.message);
         return ctx.reply('❌ No pude guardar el comando. El formulario sigue abierto.');
@@ -131,11 +153,12 @@ function register(bot) {
     if (!snap.exists || snap.data()?.activo === false) return next();
     const response = String(snap.data()?.respuesta || '');
     if (!response) return next();
+    const formato = normalizeTemplateFormat(snap.data()?.formato || snap.data()?.format);
     try {
-      return await ctx.reply(response);
+      return await ctx.reply(response, { templateFormat: formato });
     } catch (error) {
       console.error('❌ Error enviando comando /' + name + ':', error.message);
-      return ctx.reply(response, { disable_web_page_preview: true });
+      return ctx.reply(response, { templateFormat: formato, disable_web_page_preview: true });
     }
   });
 }

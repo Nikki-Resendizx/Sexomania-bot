@@ -3,7 +3,8 @@ const { db, isFirebaseReady } = require('../../config/firebase');
 const { isAdmin, ADMIN_IDS, CACHE_CANALES } = require('../../config/constantes');
 const { getCategorias, agregarCategoria, editarCategoria, eliminarCategoria, moverCategoria, limpiarCacheCategorias } = require('../../config/categorias');
 const { sendToStore } = require('../../config/telegramStore');
-const { telegramEntitiesToHtml } = require('../../utils/messageFormat');
+const { telegramEntitiesToHtml, normalizeTemplateFormat } = require('../../utils/messageFormat');
+const { tecladoFormatos, textoEleccionFormato, esRichValido } = require('../../utils/formatFlow');
 
 const guard = ctx => isAdmin(ctx.from && ctx.from.id);
 const panelKeyboard = () => Markup.inlineKeyboard([
@@ -242,7 +243,8 @@ function register(bot) {
     await ctx.editMessageText(
       '🖼️ BIENVENIDA\n\n' +
       'Foto: ' + (data.welcomePhoto ? '✅ Configurada' : '❌ No configurada') + '\n' +
-      'Texto: ' + (data.welcomeText ? '✅ Personalizado' : '⚙️ Predeterminado') + '\n\n' +
+      'Texto: ' + (data.welcomeText ? '✅ Personalizado' : '⚙️ Predeterminado') + '\n' +
+      '🎨 Formato: ' + normalizeTemplateFormat(data.welcomeFormat) + '\n\n' +
       'Selecciona qué deseas modificar:',
       Markup.inlineKeyboard([
         [Markup.button.callback('📝 CAMBIAR TEXTO', 'adm_welcome_text')],
@@ -256,8 +258,19 @@ function register(bot) {
   bot.action('adm_welcome_text', async ctx => {
     if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
     ctx.session = ctx.session || {};
-    ctx.session.adminWelcomeText = true;
-    await ctx.reply('📝 Envía el nuevo texto de bienvenida. Puedes usar HTML, Markdown, MarkdownV2 o RichMessage (JSON). Usa {nombre} para insertar el nombre del usuario.\n\n/cancel para cancelar.');
+    ctx.session.adminWelcomeText = { step: 'format' };
+    await ctx.reply(textoEleccionFormato('🖼️ TEXTO DE BIENVENIDA', '{nombre} {mention}'),
+      tecladoFormatos('adm_welcome_format_', 'adm_welcome', '⬅️ BIENVENIDA'));
+    await ctx.answerCbQuery();
+  });
+
+  bot.action(/^adm_welcome_format_(AUTO|HTML|MARKDOWN|MARKDOWNV2|OFF|RICH_MESSAGE)$/, async ctx => {
+    if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
+    const flow = ctx.session?.adminWelcomeText;
+    if (!flow || typeof flow !== 'object' || flow.step !== 'format') return ctx.answerCbQuery('Empieza de nuevo desde BIENVENIDA', { show_alert: true });
+    flow.formato = ctx.match[1];
+    flow.step = 'content';
+    await ctx.reply('🎨 Formato: ' + flow.formato + '\n\n📝 Envía el nuevo texto de bienvenida. Usa {nombre} para insertar el nombre del usuario y {mention} para mencionarlo.\n\n/cancel para cancelar.');
     await ctx.answerCbQuery();
   });
 
@@ -271,15 +284,22 @@ function register(bot) {
 
   bot.on('message', async (ctx, next) => {
     if (!guard(ctx) || !ctx.session || !db || !ctx.message) return next();
-    if (ctx.session.adminWelcomeText && typeof ctx.message.text === 'string') {
+    if (ctx.session.adminWelcomeText && typeof ctx.session.adminWelcomeText === 'object' &&
+        ctx.session.adminWelcomeText.step === 'content' && typeof ctx.message.text === 'string') {
       const rawValue = ctx.message.text;
-      const value = telegramEntitiesToHtml(rawValue, ctx.message.entities || []);
       if (!rawValue.trim() || rawValue.trim().startsWith('/')) return next();
+      const formato = normalizeTemplateFormat(ctx.session.adminWelcomeText.formato);
+      if (formato === 'RICH_MESSAGE' && !esRichValido(rawValue.trim())) {
+        return ctx.reply('⚠️ RICH_MESSAGE debe ser JSON válido con html, markdown o blocks. Ejemplo: {"html":"<b>Bienvenid@ {nombre}</b>"}');
+      }
+      const value = (formato === 'AUTO' || formato === 'HTML')
+        ? telegramEntitiesToHtml(rawValue, ctx.message.entities || [])
+        : rawValue;
       if (value.length > 1024) return ctx.reply('❌ El texto de bienvenida supera 1024 caracteres y Telegram lo rechazaría como pie de foto. Acórtalo y envíalo de nuevo, o usa /cancel.');
-      await db.collection('config').doc('bot').set({ welcomeText: value }, { merge: true });
+      await db.collection('config').doc('bot').set({ welcomeText: value, welcomeFormat: formato }, { merge: true });
       try { await sendToStore(ctx.telegram, 'bienvenida', '📝 <b>TEXTO DE BIENVENIDA ACTUALIZADO</b>\n\n' + value); } catch (e) { console.error('❌ Store bienvenida texto:', e.message); }
       ctx.session.adminWelcomeText = null;
-      return ctx.reply('✅ Texto de bienvenida actualizado.');
+      return ctx.reply('✅ Texto de bienvenida actualizado con formato ' + formato + '.');
     }
     if (ctx.session.adminWelcomePhoto && ctx.message.photo?.length) {
       const photo = ctx.message.photo[ctx.message.photo.length - 1].file_id;
