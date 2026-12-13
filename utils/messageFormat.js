@@ -93,6 +93,19 @@ function telegramEntitiesToHtml(text, entities = []) {
   return output + escapeHtml(source.slice(cursor));
 }
 
+
+// Al guardar un texto que ya venía formateado en Telegram, las etiquetas HTML
+// escritas a mano (<b>, <blockquote>, ...) quedan escapadas como &lt;b&gt; y
+// luego se ven literales. Se restauran solo las etiquetas que Telegram admite.
+function decodeEscapedTelegramHtml(text) {
+  return String(text ?? '')
+    .replace(/&lt;a\s+href=(?:&quot;|")([^"&]+?)(?:&quot;|")&gt;/gi, (m, url) => '<a href="' + url.replace(/&amp;/g, '&') + '">')
+    .replace(/&lt;tg-emoji\s+emoji-id=(?:&quot;|")([^"&]+?)(?:&quot;|")&gt;/gi, '<tg-emoji emoji-id="$1">')
+    .replace(/&lt;code\s+class=(?:&quot;|")(language-[A-Za-z0-9_-]+)(?:&quot;|")&gt;/gi, '<code class="$1">')
+    .replace(/&lt;blockquote\s+expandable&gt;/gi, '<blockquote expandable>')
+    .replace(/&lt;(\/?)(b|strong|i|em|u|ins|s|strike|del|code|pre|a|tg-spoiler|tg-emoji|blockquote)&gt;/gi, '<$1$2>');
+}
+
 function normalizeRichMessage(input) {
   let value = input;
   if (typeof value === 'string') value = safeJson(value);
@@ -117,7 +130,7 @@ function detectParseMode(text, explicitMode) {
 }
 function prepareMessage(input, options = {}) {
   const rich = normalizeRichMessage(input);
-  let text = rich ? rich.text : String(input ?? '');
+  let text = decodeEscapedTelegramHtml(rich ? rich.text : String(input ?? ''));
   const result = { ...options };
   if (rich?.entities) {
     result.entities = rich.entities;
