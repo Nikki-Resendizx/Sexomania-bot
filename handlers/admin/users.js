@@ -75,7 +75,7 @@ function setupUsersHandler(bot) {
   });
 
   bot.on('message', async (ctx, next) => {
-    if (!guard(ctx) || !ctx.session || !ctx.message) return next();
+    if (!guard(ctx) || !ctx.session || !ctx.message || ctx.message.text?.startsWith('/')) return next();
 
     if (ctx.session.cambiandoEnlace) {
       if (typeof ctx.message.text !== 'string' || !ctx.message.text.trim()) {
@@ -85,6 +85,7 @@ function setupUsersHandler(bot) {
       const chatId = ctx.session.cambiandoEnlace;
       await db.collection('chats').doc(chatId).set({
         enlace: ctx.message.text.trim(),
+        link: ctx.message.text.trim(),
         actualizado: new Date()
       }, { merge: true });
       ctx.session.cambiandoEnlace = null;

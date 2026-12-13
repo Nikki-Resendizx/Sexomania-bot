@@ -275,6 +275,7 @@ function register(bot) {
       const rawValue = ctx.message.text;
       const value = telegramEntitiesToHtml(rawValue, ctx.message.entities || []);
       if (!rawValue.trim() || rawValue.trim().startsWith('/')) return next();
+      if (value.length > 1024) return ctx.reply('❌ El texto de bienvenida supera 1024 caracteres y Telegram lo rechazaría como pie de foto. Acórtalo y envíalo de nuevo, o usa /cancel.');
       await db.collection('config').doc('bot').set({ welcomeText: value }, { merge: true });
       try { await sendToStore(ctx.telegram, 'bienvenida', '📝 <b>TEXTO DE BIENVENIDA ACTUALIZADO</b>\n\n' + value); } catch (e) { console.error('❌ Store bienvenida texto:', e.message); }
       ctx.session.adminWelcomeText = null;

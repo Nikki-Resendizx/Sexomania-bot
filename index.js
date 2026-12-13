@@ -141,7 +141,7 @@ const userLastMessage = new Map();
 const FLOOD_INTERVAL_MS = Number(process.env.FLOOD_INTERVAL_MS || 1500);
 
 bot.use(async (ctx, next) => {
-  if (!ctx.message || !ctx.from || isAdmin(ctx.from.id)) return next();
+  if (!ctx.message || !ctx.from || isAdmin(ctx.from.id) || ctx.message.text?.startsWith('/')) return next();
   const now = Date.now();
   const last = userLastMessage.get(ctx.from.id) || 0;
   if (now - last < FLOOD_INTERVAL_MS) return;
@@ -151,7 +151,7 @@ bot.use(async (ctx, next) => {
 });
 
 bot.use(async (ctx, next) => {
-  if (!ctx.message || !ctx.message.text || isAdmin(ctx.from && ctx.from.id)) return next();
+  if (!ctx.message || !ctx.message.text || isAdmin(ctx.from && ctx.from.id) || Object.values(ctx.session || {}).some(Boolean)) return next();
   const text = ctx.message.text;
   const hasUrl = /(?:https?:\/\/|www\.|(?:[a-z0-9-]+\.)+(?:com|net|org|xyz|top)(?:\/|\b))/i.test(text);
   if (!text.startsWith('/') && hasUrl) {
@@ -159,6 +159,30 @@ bot.use(async (ctx, next) => {
     return ctx.reply('❌ No se permiten enlaces.');
   }
   return next();
+});
+
+const bannedCache = new Map();
+bot.use(async (ctx, next) => {
+  if (!ctx.from || isAdmin(ctx.from.id)) return next();
+  const now = Date.now();
+  let cached = bannedCache.get(ctx.from.id);
+  if (!cached || now - cached.at > 60000) {
+    let banned = false;
+    try {
+      const { db } = require('./config/firebase');
+      if (db) {
+        const doc = await db.collection('usuarios').doc(String(ctx.from.id)).get();
+        banned = Boolean(doc.exists && doc.data()?.baneado);
+      }
+    } catch {}
+    cached = { banned, at: now };
+    bannedCache.set(ctx.from.id, cached);
+    if (bannedCache.size > 10000) bannedCache.delete(bannedCache.keys().next().value);
+  }
+  if (!cached.banned) return next();
+  if (ctx.callbackQuery) return ctx.answerCbQuery('🚫 Tu cuenta está baneada.', { show_alert: true });
+  if (ctx.message?.chat?.type === 'private') return ctx.reply('🚫 Tu cuenta está baneada.');
+  return;
 });
 
 async function registrarUsuario(ctx) {
@@ -347,7 +371,7 @@ bot.command('ayuda', async ctx => {
 });
 
 bot.command('cancel', async ctx => {
-  if (ctx.session) ['esperandoCanal','cambiandoEnlace','cambiandoNombre','adminCategoryAction','publicacion','publicacionEdit','userAddChat','adminWelcomeText','adminWelcomePhoto','superAdminAction','superSearch','superDM','superBroadcast','superWords','listCreate','templateCreate','templateEdit','customCommandFlow','webappAdminCreate','webappAdminEdit'].forEach(k => delete ctx.session[k]);
+  if (ctx.session) ['esperandoCanal','cambiandoEnlace','cambiandoNombre','adminCategoryAction','publicacion','publicacionEdit','userAddChat','adminWelcomeText','adminWelcomePhoto','superAdminAction','superSearch','superDM','superBroadcast','superWords','listCreate','templateCreate','templateEdit','customCommandFlow','webappAdminCreate','webappAdminEdit','categoryMigrationReady'].forEach(k => delete ctx.session[k]);
   await ctx.reply('✅ Operación cancelada.');
 });
 

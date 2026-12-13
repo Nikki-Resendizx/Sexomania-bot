@@ -176,7 +176,7 @@ function register(bot) {
   });
 
   bot.on('message', async (ctx, next) => {
-    if (!guard(ctx) || !ctx.session || !db || !ctx.message) return next();
+    if (!guard(ctx) || !ctx.session || !db || !ctx.message || ctx.message.text?.startsWith('/')) return next();
 
     // Acepta mensajes de texto y captions de fotos/videos reenviados.
     // Se guarda el contenido textual; la foto del chat se toma del registro del chat.
