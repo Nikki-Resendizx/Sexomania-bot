@@ -112,11 +112,13 @@ async function getStoreTopic(key) {
   return Number.isSafeInteger(threadId) ? threadId : null;
 }
 
-async function sendToStore(bot, key, text, extra = {}) {
+async function sendToStore(botOrTelegram, key, text, extra = {}) {
   const threadId = await getStoreTopic(key);
   if (!threadId) throw new Error(`Topic del Store no configurado: ${key}`);
 
-  return bot.telegram.sendMessage(STORE_GROUP_ID, text, {
+  // Los handlers pasan ctx.telegram y el arranque pasa el bot completo.
+  const telegram = botOrTelegram?.telegram || botOrTelegram;
+  return telegram.sendMessage(STORE_GROUP_ID, text, {
     message_thread_id: threadId,
     ...extra
   });

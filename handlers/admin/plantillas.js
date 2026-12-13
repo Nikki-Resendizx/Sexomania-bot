@@ -20,7 +20,7 @@ async function mostrarPlantillas(ctx) {
     const marker = doc.id === activa ? '🟢 ' : '';
     return [Markup.button.callback(marker + String(p.nombre || doc.id).slice(0, 35), 'template_open_' + doc.id)];
   });
-  rows.push([Markup.button.callback('➕ CREAR PLANTILLA', 'template_create', { style: 'success' })]);
+  rows.push([{text:'➕ CREAR PLANTILLA',callback_data:'template_create',style:'success'}]);
   await ctx.editMessageText(
     '📝 PLANTILLAS DE PUBLICACIÓN\n\n' +
     (snap.empty ? 'Todavía no hay plantillas guardadas.\n' : '🟢 = plantilla activa\n') +
@@ -54,11 +54,11 @@ function register(bot) {
     const config = await db.collection('config').doc('bot').get();
     const activa = config.exists && config.data()?.plantillaPublicacionActiva === snap.id;
     const rows = [
-      [Markup.button.callback(activa ? '🟢 PLANTILLA ACTIVA' : '✅ ACTIVAR', 'template_activate_' + snap.id, { style: 'success' })],
+      [{text:activa?'🟢 PLANTILLA ACTIVA':'✅ ACTIVAR',callback_data:'template_activate_'+snap.id,style:'success'}],
       [Markup.button.callback('✏️ EDITAR CONTENIDO', 'template_edit_' + snap.id)],
       [Markup.button.callback('🔗 ASIGNAR A UN CHAT', 'template_assign_' + snap.id)],
       [Markup.button.callback('👁️ VISTA PREVIA', 'template_preview_' + snap.id)],
-      [Markup.button.callback('🗑️ ELIMINAR', 'template_delete_' + snap.id, { style: 'danger' })],
+      [{text:'🗑️ ELIMINAR',callback_data:'template_delete_'+snap.id,style:'danger'}],
       [Markup.button.callback('⬅️ PLANTILLAS', 'admin_templates_manage')]
     ];
     const content = String(p.contenido || '').slice(0, 2500);

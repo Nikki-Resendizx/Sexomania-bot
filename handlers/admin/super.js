@@ -17,7 +17,8 @@ async function countCollection(name) {
 }
 
 async function renderUsers(ctx, page = 0, query = '') {
-  if (!db) return ctx.editMessageText('❌ Firebase no disponible.', menu('Usuarios', []));
+  const send = (text, extra) => ctx.callbackQuery ? ctx.editMessageText(text, extra) : ctx.reply(text, extra);
+  if (!db) return send('❌ Firebase no disponible.', menu('Usuarios', []));
   const all = await db.collection('usuarios').orderBy('ultimaActividad', 'desc').limit(200).get().catch(() => db.collection('usuarios').limit(200).get());
   let docs = all.docs;
   const q = query.toLowerCase().trim();
@@ -37,7 +38,7 @@ async function renderUsers(ctx, page = 0, query = '') {
   if(nav.length) rows.push(nav);
   rows.push([Markup.button.callback('🔍 BUSCAR','super_user_search'),Markup.button.callback('📣 BROADCAST','super_broadcast')]);
   rows.push([Markup.button.callback('🚫 BANEADOS','super_banned')]);
-  await ctx.editMessageText('👥 USUARIOS\n\n'+(q?'🔎 '+q+'\n':'')+'Mostrando '+(slice.length)+' de '+docs.length+'.',menu('Usuarios',rows));
+  await send('👥 USUARIOS\n\n'+(q?'🔎 '+q+'\n':'')+'Mostrando '+(slice.length)+' de '+docs.length+'.',menu('Usuarios',rows));
 }
 
 async function renderChats(ctx,page=0,status=null){
@@ -65,7 +66,7 @@ async function renderBannedUsers(ctx){
   if(!db) return ctx.answerCbQuery('Firebase no disponible',{show_alert:true});
   const snap=await db.collection('usuarios').where('baneado','==',true).limit(100).get();
   const rows=snap.docs.slice(0,50).map(d=>[Markup.button.callback('🚫 '+String(d.data()?.first_name||d.id).slice(0,30),'super_user_'+d.id)]);
-  rows.push([Markup.button.callback('♻️ DESBAN MASIVO','super_unban_all_users',{style:'danger'})]);
+  rows.push([{text:'♻️ DESBAN MASIVO',callback_data:'super_unban_all_users',style:'danger'}]);
   await ctx.editMessageText('🚫 USUARIOS BANEADOS\n\nTotal mostrado: '+snap.size,menu('Baneados',rows));
 }
 
@@ -75,7 +76,7 @@ async function renderPending(ctx){
   const rows=[];
   for(const d of snap.docs){
     const c=d.data()||{};
-    rows.push([Markup.button.callback('✅ '+String(c.nombre||d.id).slice(0,32),'super_approve_'+d.id),Markup.button.callback('🚫','super_ban_chat_'+d.id,{style:'danger'})]);
+    rows.push([Markup.button.callback('✅ '+String(c.nombre||d.id).slice(0,32),'super_approve_'+d.id),{text:'🚫',callback_data:'super_ban_chat_'+d.id,style:'danger'}]);
   }
   await ctx.editMessageText('⏳ PENDIENTES\n\n'+(snap.empty?'No hay pendientes.':'Aprueba o bloquea directamente.'),menu('Pendientes',rows));
 }
@@ -131,7 +132,7 @@ function register(bot){
     const u=doc.data()||{};
     await ctx.editMessageText('👤 USUARIO\n\n🆔 '+id+'\n📝 '+(u.first_name||'Sin nombre')+' '+(u.last_name||'')+'\n👤 '+(u.username?'@'+u.username:'Sin username')+'\n⭐ Premium: '+(u.premium?'✅':'❌')+'\n🚫 Baneado: '+(u.baneado?'✅':'❌')+'\n📈 Chats: '+(u.chatsRegistrados||0),menu('Usuario',[
       [Markup.button.callback(u.premium?'🎁 QUITAR PREMIUM':'🎁 DAR PREMIUM','super_premium_'+id)],
-      [Markup.button.callback(u.baneado?'♻️ DESBAN':'🚫 BAN','super_userban_'+id,{style:u.baneado?'success':'danger'})],
+      [{text:u.baneado?'♻️ DESBAN':'🚫 BAN',callback_data:'super_userban_'+id,style:u.baneado?'success':'danger'}],
       [Markup.button.callback('📨 MENSAJE','super_dm_'+id)]
     ]));await ctx.answerCbQuery();
   });
@@ -175,13 +176,13 @@ function register(bot){
     const id=ctx.match[1],d=await db.collection('chats').doc(id).get();if(!d.exists)return ctx.answerCbQuery('No encontrado',{show_alert:true});const c=d.data()||{};
     await ctx.editMessageText('📋 CHAT\n\n🆔 '+id+'\n📝 '+(c.nombre||'Sin nombre')+'\n📁 '+(c.categoria||'Sin categoría')+'\n⚙️ '+(c.estado||'sin estado')+'\n👥 '+(c.miembros||0)+'\n🔗 '+(c.enlace||'Sin enlace'),menu('Chat',[
       [Markup.button.callback(c.estado==='aprobado'?'💀 MARCAR CAÍDO':'✅ APROBAR','super_toggle_chat_'+id)],
-      [Markup.button.callback(c.estado==='baneado'?'♻️ REACTIVAR':'🚫 BANEAR','super_ban_toggle_'+id,{style:c.estado==='baneado'?'success':'danger'})]
+      [{text:c.estado==='baneado'?'♻️ REACTIVAR':'🚫 BANEAR',callback_data:'super_ban_toggle_'+id,style:c.estado==='baneado'?'success':'danger'}]
     ]));await ctx.answerCbQuery();
   });
   bot.action(/^super_approve_(.+)$/,async ctx=>{if(!guard(ctx))return ctx.answerCbQuery('⛔',{show_alert:true});if(!db)return ctx.answerCbQuery('Firebase no disponible',{show_alert:true});await db.collection('chats').doc(ctx.match[1]).set({aprobado:true,activo:true,pendiente:false,estado:'aprobado',baneadoAdmin:false,actualizado:new Date()},{merge:true});await ctx.answerCbQuery('✅ Aprobado');await renderPending(ctx);});
   bot.action(/^super_ban_chat_(.+)$/,async ctx=>{if(!guard(ctx))return ctx.answerCbQuery('⛔',{show_alert:true});if(!db)return ctx.answerCbQuery('Firebase no disponible',{show_alert:true});await db.collection('chats').doc(ctx.match[1]).set({baneadoAdmin:true,activo:false,pendiente:false,estado:'baneado',actualizado:new Date()},{merge:true});await ctx.answerCbQuery('🚫 Baneado');await renderPending(ctx);});
   bot.action(/^super_ban_toggle_(.+)$/,async ctx=>{if(!guard(ctx))return ctx.answerCbQuery('⛔',{show_alert:true});if(!db)return ctx.answerCbQuery('Firebase no disponible',{show_alert:true});const r=db.collection('chats').doc(ctx.match[1]),d=await r.get();const v=d.data()?.estado!=='baneado';await r.set({baneadoAdmin:v,activo:!v,estado:v?'baneado':'aprobado',pendiente:false,actualizado:new Date()},{merge:true});await ctx.answerCbQuery(v?'🚫 Baneado':'♻️ Reactivado');await renderChats(ctx);});
-  bot.action(/^super_toggle_chat_(.+)$/,async ctx=>{if(!guard(ctx))return ctx.answerCbQuery('⛔',{show_alert:true});if(!db)return ctx.answerCbQuery('Firebase no disponible',{show_alert:true});const r=db.collection('chats').doc(ctx.match[1]);await r.set({estado:'caido',activo:false,baneadoAdmin:true,actualizado:new Date()},{merge:true});await ctx.answerCbQuery('💀 Marcado como caído');await renderChats(ctx);});
+  bot.action(/^super_toggle_chat_(.+)$/,async ctx=>{if(!guard(ctx))return ctx.answerCbQuery('⛔',{show_alert:true});if(!db)return ctx.answerCbQuery('Firebase no disponible',{show_alert:true});const r=db.collection('chats').doc(ctx.match[1]),d=await r.get();if(!d.exists)return ctx.answerCbQuery('No encontrado',{show_alert:true});const aprobado=d.data()?.estado==='aprobado';await r.set(aprobado?{estado:'caido',activo:false,baneadoAdmin:true,actualizado:new Date()}:{estado:'aprobado',aprobado:true,activo:true,pendiente:false,baneadoAdmin:false,actualizado:new Date()},{merge:true});await ctx.answerCbQuery(aprobado?'💀 Marcado como caído':'✅ Aprobado');await renderChats(ctx);});
 
   bot.action('super_backup',async ctx=>{
     if(!guard(ctx))return ctx.answerCbQuery('⛔',{show_alert:true});

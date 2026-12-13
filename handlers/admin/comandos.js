@@ -13,7 +13,7 @@ async function renderList(ctx) {
     const data = doc.data() || {};
     return [Markup.button.callback((data.activo === false ? '⚪ ' : '🟢 ') + '/' + doc.id, 'custom_command_open_' + doc.id)];
   });
-  rows.push([Markup.button.callback('➕ CREAR COMANDO', 'custom_command_create', { style: 'success' })]);
+  rows.push([{text:'➕ CREAR COMANDO',callback_data:'custom_command_create',style:'success'}]);
   await ctx.editMessageText('🤖 COMANDOS PERSONALIZADOS\n\nCrea comandos /nombre con respuestas editables y HTML, Markdown, MarkdownV2 o RichMessage.\n🟢 Activo · ⚪ Desactivado', kb(rows));
   await ctx.answerCbQuery();
 }

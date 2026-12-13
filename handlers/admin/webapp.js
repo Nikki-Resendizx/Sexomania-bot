@@ -149,7 +149,7 @@ function menu(bot) {
     );
   });
 
-  bot.action(/^adm_webapp_delete_(.+)$/, async ctx => {
+  bot.action(/^adm_webapp_delete_(?!confirm_)(.+)$/, async ctx => {
     if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
     if (!db) return ctx.answerCbQuery('Firestore no disponible', { show_alert: true });
     const id = ctx.match[1];

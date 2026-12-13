@@ -48,7 +48,7 @@ async function renderUserCategories(ctx, edit = false) {
   const rows = categorias.map((cat, i) => [
     Markup.button.callback((i + 1) + '. ' + String(cat), 'user_cat_' + i)
   ]);
-  rows.push([Markup.button.callback('⬅️ INICIO', 'user_home', { style: 'danger' })]);
+  rows.push([{text:'⬅️ INICIO',callback_data:'user_home',style:'danger'}]);
   const text = categorias.length
     ? '📁 CATEGORÍAS\n\nSelecciona una categoría con chats publicados en la WebApp:'
     : '📁 CATEGORÍAS\n\nTodavía no hay chats publicados en las categorías de la WebApp.';
@@ -96,8 +96,8 @@ function setupUserHandler(bot) {
         )]);
       });
     }
-    rows.push([Markup.button.callback('⬅️ CATEGORÍAS', 'ver_categorias_user', { style: 'danger' })]);
-    rows.push([Markup.button.callback('🏠 INICIO', 'user_home', { style: 'danger' })]);
+    rows.push([{text:'⬅️ CATEGORÍAS',callback_data:'ver_categorias_user',style:'danger'}]);
+    rows.push([{text:'🏠 INICIO',callback_data:'user_home',style:'danger'}]);
     await editUserMenuMessage(ctx, lines.join('\n'), Markup.inlineKeyboard(rows));
     await ctx.answerCbQuery();
   });
@@ -125,8 +125,8 @@ function setupUserHandler(bot) {
         { text: '5⭐', callback_data: 'chat_rate_' + chat.id + '_5', style: 'success' }
       ]];
       if (chat.link) rows.push([{ text: '⚡ 𝙐𝙉𝙀𝙏𝙀 𝘼𝙌𝙐𝙄 ⚡', url: String(chat.link), style: 'primary' }]);
-      rows.push([Markup.button.callback(ownChat ? '⬅️ VOLVER A MIS CHATS' : '⬅️ VOLVER A CATEGORÍAS', ownChat ? 'mis_chats' : 'ver_categorias_user', { style: 'danger' })]);
-      rows.push([Markup.button.callback('🏠 INICIO', 'user_home', { style: 'danger' })]);
+      rows.push([{text:ownChat?'⬅️ VOLVER A MIS CHATS':'⬅️ VOLVER A CATEGORÍAS',callback_data:ownChat?'mis_chats':'ver_categorias_user',style:'danger'}]);
+      rows.push([{text:'🏠 INICIO',callback_data:'user_home',style:'danger'}]);
       const keyboard = Markup.inlineKeyboard(rows);
 
       // Las data:image/base64 se convierten únicamente en memoria.
@@ -235,7 +235,7 @@ function setupUserHandler(bot) {
         )]);
       });
     }
-    rows.push([Markup.button.callback('➕ AGREGAR', 'agregar_chat', { style: 'primary' })]);
+    rows.push([{text:'➕ AGREGAR',callback_data:'agregar_chat',style:'primary'}]);
     rows.push([Markup.button.callback('🏠 INICIO', 'user_home')]);
 
     await editUserMenuMessage(ctx, lines.join('\n'), Markup.inlineKeyboard(rows));
@@ -267,7 +267,7 @@ function setupUserHandler(bot) {
 
     const ref = db.collection('chats').doc(chatId);
     const doc = await ref.get();
-    if (!doc.exists || doc.data()?.solicitante !== ctx.from.id) {
+    if (!doc.exists || Number(doc.data()?.solicitante) !== Number(ctx.from.id)) {
       return ctx.answerCbQuery('Registro no encontrado', { show_alert: true });
     }
 
@@ -292,7 +292,7 @@ function setupUserHandler(bot) {
   });
 
   bot.on('message', async (ctx, next) => {
-    if (isAdmin(ctx.from?.id) || !ctx.session?.userAddChat || !ctx.message) return next();
+    if (!ctx.session?.userAddChat || !ctx.message) return next();
 
     let chatId = ctx.message.forward_from_chat?.id || ctx.message.forward_origin?.chat?.id;
     if (!chatId && typeof ctx.message.text === 'string' && /^-100\d+$/.test(ctx.message.text.trim())) {
