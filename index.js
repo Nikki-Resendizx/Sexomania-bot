@@ -567,7 +567,17 @@ console.log('✅ Handlers cargados. Seguridad y panel activos.');
     await bot.telegram.getMe();
     botRunning = true;
     console.log('🔥 SEXOMANIA V11 encendido.');
-    bot.launch().catch(failStartup);
+    const launchWithRetry = async (attempt = 1) => {
+      try {
+        await bot.launch();
+      } catch (error) {
+        const conflict = error?.response?.error_code === 409 || /409|Conflict/i.test(error?.message || '');
+        if (!conflict || attempt >= 20) return failStartup(error);
+        console.error('⚠️ Otra instancia del bot está en polling (409). Reintentando en 15s, intento ' + attempt + '/20.');
+        setTimeout(() => launchWithRetry(attempt + 1), 15000);
+      }
+    };
+    launchWithRetry();
   } catch (error) {
     failStartup(error);
   }
