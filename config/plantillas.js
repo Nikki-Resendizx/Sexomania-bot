@@ -1,5 +1,5 @@
 const { db } = require('./firebase');
-const { resolveTemplateFormat, parseModeForFormat } = require('../utils/messageFormat');
+const { resolveTemplateFormat, parseModeForFormat, decodeEscapedTelegramHtml } = require('../utils/messageFormat');
 
 async function getPlantillaPublicacionActiva() {
   if (!db) return null;
@@ -102,7 +102,7 @@ async function crearPublicacionChat(chat) {
   const plantilla = activa?.contenido || activa?.texto ||
     '📌 <b>{nombre}</b>\n\n{emojiCat} <b>{categoria}</b>\n\n📝 {descripcion}\n\n👁️ {vistas} vistas\n⭐ {estrellas}\n🏷️ {etiquetas}';
   const formato = activa?.formato || activa?.format || 'AUTO';
-  const text = reemplazarVariablesPlantilla(plantilla, chat, formato);
+  const text = reemplazarVariablesPlantilla(decodeEscapedTelegramHtml(plantilla), chat, formato);
   return { text, formato, parse_mode: parseModeForFormat(formato, text) };
 }
 
