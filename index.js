@@ -166,7 +166,7 @@ bot.use(async (ctx, next) => {
     ctx.session = {};
   }
   // En callback_query, ctx.reply puede fallar en Telegraf; enviar directo al chat.
-  const callbackChatId = ctx.callbackQuery?.message?.chat?.id;
+  const callbackChatId = ctx.callbackQuery?.message?.chat?.id || ctx.from?.id;
   if (callbackChatId) {
     ctx.reply = (text, extra) => ctx.telegram.sendMessage(callbackChatId, text, extra);
     ctx.replyWithPhoto = (photo, extra) => ctx.telegram.sendPhoto(callbackChatId, photo, extra);
