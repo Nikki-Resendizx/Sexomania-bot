@@ -15,6 +15,7 @@ const ADD_CHANNEL_URL = 'https://t.me/Sexomanialinkbot?startchannel&admin=post_m
 const DEFAULT_WELCOME_TEXT = '🔥 <b>Bienvenid@ {nombre} a SEXOMANIA</b> 🔥\n\n😈 El bot más cochino de Telegram 😈';
 
 let botRunning = false;
+let webhookHandler = null;
 
 function sendHttp(res, status, contentType, body) {
   res.writeHead(status, {
@@ -29,6 +30,10 @@ function sendHttp(res, status, contentType, body) {
 const webServer = http.createServer((req, res) => {
   const url = new URL(req.url || '/', 'http://localhost');
   const route = url.pathname;
+
+  if (route === '/telegram-webhook' && req.method === 'POST' && webhookHandler) {
+    return webhookHandler(req, res);
+  }
 
   if (route === '/health' || route === '/api/health') {
     return sendHttp(res, 200, 'application/json; charset=utf-8', JSON.stringify({
@@ -75,6 +80,9 @@ const token = process.env.BOT_TOKEN || process.env.TOKEN_BOT;
 if (!token) throw new Error('❌ Falta BOT_TOKEN/TOKEN_BOT en las variables de entorno.');
 
 const bot = new Telegraf(token);
+const crypto = require('crypto');
+const WEBHOOK_SECRET = crypto.createHash('sha256').update(token).digest('hex').slice(0, 32);
+webhookHandler = bot.webhookCallback('/telegram-webhook', { secretToken: WEBHOOK_SECRET });
 const { prepareMessage, normalizeTemplateFormat, resolveTemplateFormat } = require('./utils/messageFormat');
 
 // Normaliza todos los puntos de salida de texto del bot sin alterar teclados,
@@ -578,9 +586,15 @@ console.log('✅ Handlers cargados. Seguridad y panel activos.');
         setTimeout(() => launchWithRetry(attempt + 1), 20000);
       }
     };
-    // Render arranca la instancia nueva antes de apagar la vieja: esperar
-    // evita que ambas peleen por getUpdates y la vieja siga respondiendo.
-    setTimeout(() => launchWithRetry(), 25000);
+    const externalUrl = process.env.RENDER_EXTERNAL_URL || process.env.WEBHOOK_URL;
+    if (externalUrl) {
+      // Webhook: Telegram entrega los updates solo a esta instancia y
+      // cualquier otra en polling con el mismo token deja de recibirlos.
+      await bot.telegram.setWebhook(externalUrl.replace(/\/$/, '') + '/telegram-webhook', { secret_token: WEBHOOK_SECRET });
+      console.log('🔗 Webhook activo en ' + externalUrl.replace(/\/$/, '') + '/telegram-webhook');
+    } else {
+      setTimeout(() => launchWithRetry(), 25000);
+    }
   } catch (error) {
     failStartup(error);
   }
