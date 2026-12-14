@@ -429,8 +429,14 @@ bot.start(async ctx => {
       const publicacion = await crearPublicacionChat(chat);
       const caption = publicacion.text;
       const foto = prepararFotoTelegram(chat.foto);
-      if (foto && caption.length <= 900) return ctx.replyWithPhoto(foto, { caption, templateFormat: publicacion.formato, reply_markup: { inline_keyboard: rows } });
-      if (foto) await ctx.replyWithPhoto(foto);
+      if (foto) {
+        try {
+          if (caption.length <= 900) return await ctx.replyWithPhoto(foto, { caption, templateFormat: publicacion.formato, reply_markup: { inline_keyboard: rows } });
+          await ctx.replyWithPhoto(foto);
+        } catch (photoError) {
+          console.error('❌ Foto publicación WebApp, enviando solo texto:', photoError.message);
+        }
+      }
       return ctx.reply(caption, { templateFormat: publicacion.formato, reply_markup: { inline_keyboard: rows } });
     }
     await registrarUsuario(ctx);
