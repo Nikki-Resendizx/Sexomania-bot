@@ -83,7 +83,7 @@ const bot = new Telegraf(token);
 const crypto = require('crypto');
 const WEBHOOK_SECRET = crypto.createHash('sha256').update(token).digest('hex').slice(0, 32);
 webhookHandler = bot.webhookCallback('/telegram-webhook', { secretToken: WEBHOOK_SECRET });
-const { prepareMessage, normalizeTemplateFormat, resolveTemplateFormat } = require('./utils/messageFormat');
+const { prepareMessage, decodeEscapedTelegramHtml, normalizeTemplateFormat, resolveTemplateFormat, parseModeForFormat } = require('./utils/messageFormat');
 
 // Normaliza todos los puntos de salida de texto del bot sin alterar teclados,
 // destinatarios ni opciones multimedia. Las opciones explícitas siguen teniendo prioridad.
@@ -336,7 +336,9 @@ async function getWelcomeText(nombre, userId) {
       }
     } catch (error) { console.error('❌ Error leyendo texto de bienvenida:', error.message); }
   }
+  template = decodeEscapedTelegramHtml(template);
   const resolved = resolveTemplateFormat(formato, template);
+  console.log('🎨 BIENVENIDA formato=', formato, 'resuelto=', resolved, 'texto=', JSON.stringify(template.slice(0, 160)));
   const escapeMarkdown = v => String(v ?? '').replace(/([_*`[])/g, '\\$1');
   const escapeMarkdownV2 = v => String(v ?? '').replace(/([_*[\]()~`>#+\-=|{}.!\\])/g, '\\$1');
   const valuesFor = mode => ({
@@ -431,7 +433,7 @@ bot.start(async ctx => {
     const foto = await getFotoBienvenida();
     const keyboard = getWelcomeKeyboard();
     const bienvenida = await getWelcomeText(nombre, ctx.from.id);
-    if (foto) await ctx.replyWithPhoto(foto, { caption: bienvenida.text, templateFormat: bienvenida.formato, ...keyboard });
+    if (foto) await ctx.replyWithPhoto(foto, { caption: bienvenida.text, templateFormat: bienvenida.formato, parse_mode: parseModeForFormat(bienvenida.formato, bienvenida.text), ...keyboard });
     else await ctx.reply(bienvenida.text, { templateFormat: bienvenida.formato, reply_markup: keyboard.reply_markup });
   } catch (e) {
     console.error('❌ Error en /start:', e);
@@ -454,7 +456,7 @@ bot.action('start_menu', async ctx => {
   const keyboard = getWelcomeKeyboard();
   const bienvenida = await getWelcomeText(nombre, ctx.from?.id);
   try {
-    if (foto) await ctx.editMessageMedia({ type: 'photo', media: foto, caption: bienvenida.text, templateFormat: bienvenida.formato }, keyboard);
+    if (foto) await ctx.editMessageMedia({ type: 'photo', media: foto, caption: bienvenida.text, templateFormat: bienvenida.formato, parse_mode: parseModeForFormat(bienvenida.formato, bienvenida.text) }, keyboard);
     else await ctx.editMessageText(bienvenida.text, { templateFormat: bienvenida.formato, reply_markup: keyboard.reply_markup });
   } catch {
     try { await ctx.reply(bienvenida.text, { templateFormat: bienvenida.formato, reply_markup: keyboard.reply_markup }); } catch {}
