@@ -31,14 +31,14 @@ function prepararFotoTelegram(foto) {
   if (match) {
     return {
       source: Buffer.from(match[2], 'base64'),
-      filename: 'webapp-photo'
+      filename: 'webapp-photo.' + (match[1].includes('png') ? 'png' : match[1].includes('webp') ? 'webp' : 'jpg')
     };
   }
 
   // También permitimos base64 puro.
   if (/^[A-Za-z0-9+/=\s]+$/.test(value) && value.length > 100) {
     try {
-      return { source: Buffer.from(value.replace(/\s/g, ''), 'base64'), filename: 'webapp-photo' };
+      return { source: Buffer.from(value.replace(/\s/g, ''), 'base64'), filename: 'webapp-photo.jpg' };
     } catch {}
   }
 
