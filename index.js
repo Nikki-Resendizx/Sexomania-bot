@@ -434,13 +434,13 @@ bot.start(async ctx => {
       const foto = prepararFotoTelegram(chat.foto);
       if (foto) {
         try {
-          if (caption.length <= 900) return await ctx.replyWithPhoto(foto, { caption, templateFormat: publicacion.formato, reply_markup: { inline_keyboard: rows } });
+          if (caption.length <= 900) return await ctx.replyWithPhoto(foto, { caption, templateFormat: publicacion.formato, parse_mode: publicacion.parse_mode, reply_markup: { inline_keyboard: rows } });
           await ctx.replyWithPhoto(foto);
         } catch (photoError) {
           console.error('❌ Foto publicación WebApp, enviando solo texto:', photoError.message);
         }
       }
-      return ctx.reply(caption, { templateFormat: publicacion.formato, reply_markup: { inline_keyboard: rows } });
+      return ctx.reply(caption, { templateFormat: publicacion.formato, parse_mode: publicacion.parse_mode, reply_markup: { inline_keyboard: rows } });
     }
     await registrarUsuario(ctx);
     try { await sendToStore(ctx.telegram, 'inicio_bot', '🟢 <b>INICIO DEL BOT</b>\n\n👤 Usuario: <code>' + ctx.from.id + '</code>\n📛 Nombre: ' + escapeHtml([ctx.from.first_name, ctx.from.last_name].filter(Boolean).join(' ') || 'Sin nombre') + '\n🔗 Username: ' + escapeHtml(ctx.from.username ? '@' + ctx.from.username : 'Sin username'), { parse_mode: 'HTML' }); } catch (logError) { console.error('❌ Registro de inicio del bot:', logError.message); }
