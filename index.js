@@ -145,7 +145,10 @@ function instalarMotorFormatoTelegram(telegram) {
   };
 }
 instalarMotorFormatoTelegram(bot.telegram);
-bot.use(session());
+// Sesión por usuario: los callback_query a veces no traen chat y la clave
+// por defecto (usuario:chat) hacía que el flujo iniciado con un botón no se
+// viera al enviar el texto siguiente.
+bot.use(session({ getSessionKey: ctx => ctx.from ? String(ctx.from.id) : undefined }));
 
 // Ningún botón debe quedar girando porque el mensaje ya no se pueda editar.
 bot.use(async (ctx, next) => {
