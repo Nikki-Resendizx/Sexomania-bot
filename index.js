@@ -165,6 +165,12 @@ bot.use(async (ctx, next) => {
   } else if (ctx.session?.__flowAt && Date.now() - ctx.session.__flowAt > 30 * 60 * 1000) {
     ctx.session = {};
   }
+  // En callback_query, ctx.reply puede fallar en Telegraf; enviar directo al chat.
+  const callbackChatId = ctx.callbackQuery?.message?.chat?.id;
+  if (callbackChatId) {
+    ctx.reply = (text, extra) => ctx.telegram.sendMessage(callbackChatId, text, extra);
+    ctx.replyWithPhoto = (photo, extra) => ctx.telegram.sendPhoto(callbackChatId, photo, extra);
+  }
   const originalAnswer = ctx.answerCbQuery?.bind(ctx);
   if (originalAnswer) ctx.answerCbQuery = async (...args) => {
     try { return await originalAnswer(...args); } catch { return null; }
