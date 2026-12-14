@@ -114,10 +114,12 @@ function register(bot) {
 
   bot.action(/^template_format_edit_(.+)_(AUTO|HTML|MARKDOWN|MARKDOWNV2|OFF|RICH_MESSAGE)$/, async ctx => {
     if (!guard(ctx)) return ctx.answerCbQuery('⛔ Sin permiso', { show_alert: true });
-    const flow = ctx.session?.templateEdit;
-    if (!flow || typeof flow !== 'object' || flow.id !== ctx.match[1] || flow.step !== 'format') {
-      return ctx.answerCbQuery('Empieza de nuevo desde PLANTILLAS', { show_alert: true });
+    ctx.session = ctx.session || {};
+    // Si la sesión se perdió (reinicio del bot), se reconstruye desde el botón.
+    if (!ctx.session.templateEdit || ctx.session.templateEdit.id !== ctx.match[1]) {
+      ctx.session.templateEdit = { id: ctx.match[1], step: 'format' };
     }
+    const flow = ctx.session.templateEdit;
     flow.formato = ctx.match[2];
     flow.step = 'content';
     await ctx.reply('🎨 Formato: ' + flow.formato + '\n\n✏️ Envía el nuevo contenido de la plantilla.\n\nVariables:\n' + VARIABLES + '\n\n/cancel para cancelar.');
