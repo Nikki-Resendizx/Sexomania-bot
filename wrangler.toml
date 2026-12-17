@@ -13,3 +13,5 @@ enabled = true
 binding = "SESSIONS_DB"
 database_name = "sexomania-sessions"
 database_id = "1697b496-a42f-47e3-a1c0-9f165afdb5e8"
+
+keep_vars = true
