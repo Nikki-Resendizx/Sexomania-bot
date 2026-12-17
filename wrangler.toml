@@ -15,3 +15,7 @@ database_name = "sexomania-sessions"
 database_id = "1697b496-a42f-47e3-a1c0-9f165afdb5e8"
 
 keep_vars = true
+
+[vars]
+FIREBASE_PROJECT_ID = "sexomania-links"
+WEBAPP_URL = "https://sexomania-links.vercel.app/"
