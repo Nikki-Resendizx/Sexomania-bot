@@ -51,7 +51,13 @@ function prepararFotoTelegram(foto) {
  * ("can't use file of type ChatPhoto as Photo"), así que se descarga
  * y se vuelve a subir como archivo. Devuelve null si el chat no tiene foto.
  */
+const fotoChatCache = new Map();
+function guardarFotoChatCache(chatId, fileId) {
+  if (chatId && fileId) fotoChatCache.set(String(chatId), fileId);
+}
 async function obtenerFotoChatTelegram(telegram, chatId) {
+  const cached = fotoChatCache.get(String(chatId));
+  if (cached) return cached;
   try {
     const chat = await telegram.getChat(chatId);
     const fileId = chat?.photo?.small_file_id || chat?.photo?.big_file_id;
@@ -94,5 +100,6 @@ module.exports = {
   obtenerChatWebApp,
   prepararFotoTelegram,
   obtenerFotoChatTelegram,
+  guardarFotoChatCache,
   crearCaptionWebApp
 };
