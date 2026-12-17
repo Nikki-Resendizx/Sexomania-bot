@@ -12,4 +12,4 @@ enabled = true
 [[d1_databases]]
 binding = "SESSIONS_DB"
 database_name = "sexomania-sessions"
-database_id = "REEMPLAZAR_CON_EL_ID_DE_D1"
+database_id = "1697b496-a42f-47e3-a1c0-9f165afdb5e8"
