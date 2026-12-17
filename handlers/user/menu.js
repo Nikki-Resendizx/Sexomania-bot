@@ -7,6 +7,7 @@ const { getCategorias } = require('../../config/categorias');
 const { getCategoryByLabel } = require('../../config/catalogoCategorias');
 const { getMenuInline } = require('../../utils/keyboards');
 const { prepararFotoTelegram, obtenerFotoChatTelegram, guardarFotoChatCache } = require('../../utils/webappExtractor');
+const conLimite = (promesa, ms) => Promise.race([promesa, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout ' + ms + 'ms')), ms))]);
 const { crearPublicacionChat } = require('../../config/plantillas');
 
 function guardUser(ctx) {
@@ -117,7 +118,7 @@ function setupUserHandler(bot) {
 
       const publicacion = await crearPublicacionChat(chat);
       const caption = publicacion.text;
-      const foto = prepararFotoTelegram(chat.foto) || await obtenerFotoChatTelegram(ctx.telegram, chat.id);
+      const foto = prepararFotoTelegram(chat.foto) || await conLimite(obtenerFotoChatTelegram(ctx.telegram, chat.id), 8000).catch(() => null);
       const rows = [[
         { text: '1⭐', callback_data: 'chat_rate_' + chat.id + '_1', style: 'danger' },
         { text: '2⭐', callback_data: 'chat_rate_' + chat.id + '_2', style: 'danger' },
@@ -135,23 +136,16 @@ function setupUserHandler(bot) {
       if (foto) {
         try {
           if (caption.length <= 900) {
-            const sent = await ctx.replyWithPhoto(foto, { caption, templateFormat: publicacion.formato, parse_mode: publicacion.parse_mode, ...keyboard });
+            const sent = await conLimite(ctx.replyWithPhoto(foto, { caption, templateFormat: publicacion.formato, parse_mode: publicacion.parse_mode, ...keyboard }), 12000);
             guardarFotoChatCache(chat.id, sent?.photo?.at(-1)?.file_id);
           } else {
-            const sent = await ctx.replyWithPhoto(foto);
+            const sent = await conLimite(ctx.replyWithPhoto(foto), 12000);
             guardarFotoChatCache(chat.id, sent?.photo?.at(-1)?.file_id);
             await ctx.reply(caption, { templateFormat: publicacion.formato, parse_mode: publicacion.parse_mode, ...keyboard });
           }
           return ctx.answerCbQuery('📸 Foto y plantilla de publicación enviadas');
         } catch (photoError) {
-          // Render corta a veces la subida (socket hang up): un reintento.
-          try {
-            if (caption.length <= 900) await ctx.replyWithPhoto(foto, { caption, templateFormat: publicacion.formato, parse_mode: publicacion.parse_mode, ...keyboard });
-            else { await ctx.replyWithPhoto(foto); await ctx.reply(caption, { templateFormat: publicacion.formato, parse_mode: publicacion.parse_mode, ...keyboard }); }
-            return ctx.answerCbQuery('📸 Foto y plantilla de publicación enviadas');
-          } catch (retryError) {
-            console.error('❌ Foto publicación, enviando solo texto:', retryError.message);
-          }
+          console.error('❌ Foto publicación, enviando solo texto:', photoError.message);
           await ctx.reply(caption, { templateFormat: publicacion.formato, parse_mode: publicacion.parse_mode, ...keyboard });
           return ctx.answerCbQuery('Plantilla enviada sin foto');
         }
