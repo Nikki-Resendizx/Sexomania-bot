@@ -6,7 +6,7 @@ const { isAdmin, ESTADOS_CHAT } = require('../../config/constantes');
 const { getCategorias } = require('../../config/categorias');
 const { getCategoryByLabel } = require('../../config/catalogoCategorias');
 const { getMenuInline } = require('../../utils/keyboards');
-const { prepararFotoTelegram, obtenerFotoChatTelegram } = require('../../utils/webappExtractor');
+const { prepararFotoTelegram, obtenerFotoChatTelegram, guardarFotoChatCache } = require('../../utils/webappExtractor');
 const { crearPublicacionChat } = require('../../config/plantillas');
 
 function guardUser(ctx) {
@@ -135,14 +135,23 @@ function setupUserHandler(bot) {
       if (foto) {
         try {
           if (caption.length <= 900) {
-            await ctx.replyWithPhoto(foto, { caption, templateFormat: publicacion.formato, parse_mode: publicacion.parse_mode, ...keyboard });
+            const sent = await ctx.replyWithPhoto(foto, { caption, templateFormat: publicacion.formato, parse_mode: publicacion.parse_mode, ...keyboard });
+            guardarFotoChatCache(chat.id, sent?.photo?.at(-1)?.file_id);
           } else {
-            await ctx.replyWithPhoto(foto);
+            const sent = await ctx.replyWithPhoto(foto);
+            guardarFotoChatCache(chat.id, sent?.photo?.at(-1)?.file_id);
             await ctx.reply(caption, { templateFormat: publicacion.formato, parse_mode: publicacion.parse_mode, ...keyboard });
           }
           return ctx.answerCbQuery('📸 Foto y plantilla de publicación enviadas');
         } catch (photoError) {
-          console.error('❌ Foto publicación, enviando solo texto:', photoError.message);
+          // Render corta a veces la subida (socket hang up): un reintento.
+          try {
+            if (caption.length <= 900) await ctx.replyWithPhoto(foto, { caption, templateFormat: publicacion.formato, parse_mode: publicacion.parse_mode, ...keyboard });
+            else { await ctx.replyWithPhoto(foto); await ctx.reply(caption, { templateFormat: publicacion.formato, parse_mode: publicacion.parse_mode, ...keyboard }); }
+            return ctx.answerCbQuery('📸 Foto y plantilla de publicación enviadas');
+          } catch (retryError) {
+            console.error('❌ Foto publicación, enviando solo texto:', retryError.message);
+          }
           await ctx.reply(caption, { templateFormat: publicacion.formato, parse_mode: publicacion.parse_mode, ...keyboard });
           return ctx.answerCbQuery('Plantilla enviada sin foto');
         }
