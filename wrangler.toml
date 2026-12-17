@@ -1,0 +1,15 @@
+name = "sexomania-bot"
+main = "src/worker.js"
+compatibility_date = "2026-09-22"
+compatibility_flags = ["nodejs_compat"]
+
+[observability]
+enabled = true
+
+# Sesiones temporales de flujos (TTL 30 min). Firestore sigue siendo la
+# fuente de verdad. Crear la base y pegar su id real antes de desplegar:
+#   npx wrangler d1 create sexomania-sessions
+[[d1_databases]]
+binding = "SESSIONS_DB"
+database_name = "sexomania-sessions"
+database_id = "REEMPLAZAR_CON_EL_ID_DE_D1"
