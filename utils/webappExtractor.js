@@ -63,11 +63,9 @@ async function obtenerFotoChatTelegram(telegram, chatId) {
     const fileId = chat?.photo?.small_file_id || chat?.photo?.big_file_id;
     if (!fileId) return null;
     const link = await telegram.getFileLink(fileId);
-    const res = await fetch(link.href || String(link));
-    if (!res.ok) return null;
-    const buffer = Buffer.from(await res.arrayBuffer());
-    if (!buffer.length) return null;
-    return { source: buffer, filename: 'chat-photo.jpg' };
+    // Enviar por URL: Telegram descarga la foto él mismo y se evita la
+    // subida desde Render, que se corta (socket hang up / timeout).
+    return link.href || String(link);
   } catch (e) {
     console.error('❌ Foto del chat:', e.message);
     return null;
