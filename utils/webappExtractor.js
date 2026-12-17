@@ -45,6 +45,29 @@ function prepararFotoTelegram(foto) {
   return null;
 }
 
+/**
+ * Foto de perfil del chat lista para sendPhoto.
+ * Telegram rechaza reenviar el file_id de ChatPhoto como Photo
+ * ("can't use file of type ChatPhoto as Photo"), así que se descarga
+ * y se vuelve a subir como archivo. Devuelve null si el chat no tiene foto.
+ */
+async function obtenerFotoChatTelegram(telegram, chatId) {
+  try {
+    const chat = await telegram.getChat(chatId);
+    const fileId = chat?.photo?.big_file_id || chat?.photo?.small_file_id;
+    if (!fileId) return null;
+    const link = await telegram.getFileLink(fileId);
+    const res = await fetch(link.href || String(link));
+    if (!res.ok) return null;
+    const buffer = Buffer.from(await res.arrayBuffer());
+    if (!buffer.length) return null;
+    return { source: buffer, filename: 'chat-photo.jpg' };
+  } catch (e) {
+    console.error('❌ Foto del chat:', e.message);
+    return null;
+  }
+}
+
 function escaparHTML(value) {
   return String(value ?? '').replace(/[&<>"]/g, ch => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
@@ -70,5 +93,6 @@ function crearCaptionWebApp(chat) {
 module.exports = {
   obtenerChatWebApp,
   prepararFotoTelegram,
+  obtenerFotoChatTelegram,
   crearCaptionWebApp
 };

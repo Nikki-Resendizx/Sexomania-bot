@@ -416,7 +416,7 @@ bot.start(async ctx => {
     const match = payload.match(/^c_([A-Za-z0-9_-]{1,60})$/);
     if (match) {
       const { getWebAppChat } = require('./config/webappData');
-      const { prepararFotoTelegram } = require('./utils/webappExtractor');
+      const { prepararFotoTelegram, obtenerFotoChatTelegram } = require('./utils/webappExtractor');
       const { crearPublicacionChat } = require('./config/plantillas');
       try { await sendToStore(ctx.telegram, 'inicio_webapp', '🟢 <b>INICIO DE LA WEBAPP</b>\n\n👤 Usuario: <code>' + ctx.from.id + '</code>\n🔗 Publicación: <code>' + escapeHtml(match[1]) + '</code>', { parse_mode: 'HTML' }); } catch (logError) { console.error('❌ Registro de inicio WebApp:', logError.message); }
       const chat = await getWebAppChat(match[1]);
@@ -431,7 +431,7 @@ bot.start(async ctx => {
       if (chat.link) rows.push([{ text: '⚡ 𝙐𝙉𝙀𝙏𝙀 𝘼𝙌𝙐𝙄 ⚡', url: String(chat.link), style: 'primary' }]);
       const publicacion = await crearPublicacionChat(chat);
       const caption = publicacion.text;
-      const foto = prepararFotoTelegram(chat.foto);
+      const foto = prepararFotoTelegram(chat.foto) || await obtenerFotoChatTelegram(ctx.telegram, chat.id);
       if (foto) {
         try {
           if (caption.length <= 900) return await ctx.replyWithPhoto(foto, { caption, templateFormat: publicacion.formato, parse_mode: publicacion.parse_mode, reply_markup: { inline_keyboard: rows } });
