@@ -6,7 +6,7 @@ const { isAdmin, ESTADOS_CHAT } = require('../../config/constantes');
 const { getCategorias } = require('../../config/categorias');
 const { getCategoryByLabel } = require('../../config/catalogoCategorias');
 const { getMenuInline } = require('../../utils/keyboards');
-const { prepararFotoTelegram } = require('../../utils/webappExtractor');
+const { prepararFotoTelegram, obtenerFotoChatTelegram } = require('../../utils/webappExtractor');
 const { crearPublicacionChat } = require('../../config/plantillas');
 
 function guardUser(ctx) {
@@ -117,7 +117,7 @@ function setupUserHandler(bot) {
 
       const publicacion = await crearPublicacionChat(chat);
       const caption = publicacion.text;
-      const foto = prepararFotoTelegram(chat.foto);
+      const foto = prepararFotoTelegram(chat.foto) || await obtenerFotoChatTelegram(ctx.telegram, chat.id);
       const rows = [[
         { text: '1⭐', callback_data: 'chat_rate_' + chat.id + '_1', style: 'danger' },
         { text: '2⭐', callback_data: 'chat_rate_' + chat.id + '_2', style: 'danger' },
