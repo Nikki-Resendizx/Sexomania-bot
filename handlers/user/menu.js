@@ -142,7 +142,14 @@ function setupUserHandler(bot) {
           }
           return ctx.answerCbQuery('📸 Foto y plantilla de publicación enviadas');
         } catch (photoError) {
-          console.error('❌ Foto publicación, enviando solo texto:', photoError.message);
+          // Render corta a veces la subida (socket hang up): un reintento.
+          try {
+            if (caption.length <= 900) await ctx.replyWithPhoto(foto, { caption, templateFormat: publicacion.formato, parse_mode: publicacion.parse_mode, ...keyboard });
+            else { await ctx.replyWithPhoto(foto); await ctx.reply(caption, { templateFormat: publicacion.formato, parse_mode: publicacion.parse_mode, ...keyboard }); }
+            return ctx.answerCbQuery('📸 Foto y plantilla de publicación enviadas');
+          } catch (retryError) {
+            console.error('❌ Foto publicación, enviando solo texto:', retryError.message);
+          }
           await ctx.reply(caption, { templateFormat: publicacion.formato, parse_mode: publicacion.parse_mode, ...keyboard });
           return ctx.answerCbQuery('Plantilla enviada sin foto');
         }

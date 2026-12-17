@@ -54,7 +54,7 @@ function prepararFotoTelegram(foto) {
 async function obtenerFotoChatTelegram(telegram, chatId) {
   try {
     const chat = await telegram.getChat(chatId);
-    const fileId = chat?.photo?.big_file_id || chat?.photo?.small_file_id;
+    const fileId = chat?.photo?.small_file_id || chat?.photo?.big_file_id;
     if (!fileId) return null;
     const link = await telegram.getFileLink(fileId);
     const res = await fetch(link.href || String(link));
