@@ -388,8 +388,24 @@ async function handleMessage(env, db, tg, sessions, message) {
   }
 }
 
+// Espejo a BOT-CEREBRO Control Bots: copia no bloqueante del mensaje entrante.
+// Se autentica con el hash SHA-256 del token (nunca el token). Si falla o el
+// bot no está vinculado en el Cerebro, este bot sigue respondiendo igual.
+async function espejarACerebro(env, update) {
+  try {
+    if (!env.BOT_TOKEN || !(update.message || update.channel_post)) return;
+    const hash = [...new Uint8Array(await crypto.subtle.digest(
+      'SHA-256', new TextEncoder().encode(env.BOT_TOKEN)))]
+      .map(x => x.toString(16).padStart(2, '0')).join('');
+    await fetch(env.CEREBRO_URL || 'https://bot-cerebro.nikrezx5.workers.dev/api/espejo', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token_hash: hash, update })
+    });
+  } catch { /* el espejo nunca rompe al bot */ }
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const db = createFirestore(env);
     const tg = createTelegram(env);
@@ -434,6 +450,8 @@ export default {
 
     try {
       const update = await request.json();
+      if (ctx?.waitUntil) ctx.waitUntil(espejarACerebro(env, update));
+      else espejarACerebro(env, update);
       if (update.callback_query) await handleCallback(env, db, tg, sessions, update.callback_query);
       else if (update.message) await handleMessage(env, db, tg, sessions, update.message);
     } catch (e) {
