@@ -393,15 +393,19 @@ async function handleMessage(env, db, tg, sessions, message) {
 // bot no está vinculado en el Cerebro, este bot sigue respondiendo igual.
 async function espejarACerebro(env, update) {
   try {
-    if (!env.BOT_TOKEN || !(update.message || update.channel_post)) return;
+    const token = String(env.BOT_TOKEN || '').trim();
+    if (!token || !(update.message || update.channel_post)) return;
     const hash = [...new Uint8Array(await crypto.subtle.digest(
-      'SHA-256', new TextEncoder().encode(env.BOT_TOKEN)))]
+      'SHA-256', new TextEncoder().encode(token)))]
       .map(x => x.toString(16).padStart(2, '0')).join('');
-    await fetch(env.CEREBRO_URL || 'https://bot-cerebro.nikrezx5.workers.dev/api/espejo', {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ token_hash: hash, update })
-    });
-  } catch { /* el espejo nunca rompe al bot */ }
+    const init = { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token_hash: hash, bot_id: token.split(':')[0], update }) };
+    const r = env.CEREBRO
+      ? await env.CEREBRO.fetch('https://bot-cerebro/api/espejo', init)
+      : await fetch(env.CEREBRO_URL || 'https://bot-cerebro.nikrezx5.workers.dev/api/espejo', init);
+    const d = await r.json().catch(() => ({}));
+    if (!d.ok) console.error('Espejo Cerebro rechazado:', r.status, d.reason || 'sin razon');
+  } catch (e) { console.error('Espejo Cerebro error:', e?.message || e); }
 }
 
 export default {

@@ -19,3 +19,7 @@ keep_vars = true
 [vars]
 FIREBASE_PROJECT_ID = "sexomania-links"
 WEBAPP_URL = "https://sexomania-links.vercel.app/"
+
+[[services]]
+binding = "CEREBRO"
+service = "bot-cerebro"
